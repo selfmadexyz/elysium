@@ -19,4 +19,4 @@ paths:
 - Router, `QueryClient` and session context are built per request in `getRouter()`; browser-only APIs never run during SSR.
 - A page that reads server data shows its loading, empty and error states.
 - UI copy states the state or the action: titles ≤ 5 words, descriptions one short clause, no hedging.
-- Tests use Vitest, query by role or label and assert what the user sees.
+- Tests use `bun test` (`bun:test`), query by role or label and assert what the user sees.
