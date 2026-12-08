@@ -89,6 +89,8 @@ The web runtime image also carries the migrations: `bun /app/migrate/migrate.mjs
 
 The client IP comes from `X-Forwarded-For`. Deploy behind a proxy that overwrites that header, or set `advanced.ipAddress.ipAddressHeaders`/`trustedProxies` in `packages/backend/src/modules/auth/auth.ts` for your platform; otherwise clients can spoof it to bypass limits. To roll back, deploy code using `storage: 'memory'` first, then drop the table.
 
+No cleanup job is needed: when a client's window has expired, Better Auth deletes every row idle for longer than the longest configured window (60 s), so the table stays bounded by recent traffic. `packages/backend/test/rate-limit.integration.test.ts` fails if a Better Auth upgrade drops that pruning.
+
 ## HTTP and caching
 
 The web server handles generated pages, SSR, assets and API forwarding. Elysia handles API/auth; it does not serve a generic SPA fallback. Development `/api/swagger` documentation is disabled in production.

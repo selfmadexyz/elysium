@@ -10,7 +10,7 @@ One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: 
 
 - **Turn on GitHub reviewers and required checks** — instruction files alone do not activate Copilot code review, Claude Code Review or branch protection on `main` (see `docs/ai-harness.md`). Next: configure the reviewer integrations and a ruleset requiring the CI jobs.
 - **Define hosting and rollback** — there is no staging or production target, so deploy hooks and release promotion have nothing to point at. Next: choose the hosting platform and write its migration order and rollback steps.
-- **Prune stale rate-limit rows** — Better Auth updates `rate_limit` counters but never deletes rows, so the table only grows. Next: once a hosting platform is chosen, schedule a job deleting rows whose `last_request` is older than a day.
+- **Share the password length limits** — 14–128 characters is written twice, in `packages/web/src/lib/validations.ts` (`passwordSchema`) and `packages/backend/src/modules/auth/auth.ts` (`minPasswordLength`, `maxPasswordLength`), so the form and Better Auth can drift apart. Next: export the two limits from `packages/contracts` and read them in both places.
 - **Pin the shipkit plugin version** — `.claude/settings.json` enables `selfmadexyz/shipkit` unpinned, so a shipkit release changes how agents commit and push here with no diff in this repo. Next: pin the marketplace source to a tag once shipkit publishes tagged releases.
 
 ## Ideas
