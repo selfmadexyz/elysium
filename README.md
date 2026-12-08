@@ -71,7 +71,7 @@ Browser → TanStack Start pages + /api adapter → Elysia → Drizzle → Postg
 
 Start owns documents, routing, rendering, hydration and web-specific session adapters. Elysia owns API authentication, authorization, validation, business rules and persistence. Eden shares the API contract with React; runtime validation and authorization still happen on the server. The posts services derive ownership from the session for every read and mutation.
 
-Public `/` and `/get-started` pages are explicitly pre-rendered. `/posts` stays client-rendered behind an authentication guard. Request sessions and query caches must remain isolated, and personalized responses use `no-store`. See [rendering choices](docs/rendering.md) for SSR, generated pages and SPA mode.
+Public `/` and `/get-started` pages are explicitly pre-rendered. `/posts` stays client-rendered behind an authentication guard. See [rendering choices](docs/rendering.md) for SSR, generated pages and SPA mode, and [HTTP and caching](docs/deployment.md#http-and-caching) for cache headers.
 
 The default production process embeds Elysia in the web server. `packages/backend/src/index.ts` remains available on port 3001 for isolated local backend development.
 
@@ -96,7 +96,7 @@ Every command is a root package script (`bun run` lists them); install from the 
 
 For browser tests, build first, install Chromium with `bunx playwright install chromium`, then run `bun run test:e2e`. Set `E2E_DATABASE_URL` to a migrated disposable database named `elysium_test` or `elysium_e2e`; fixtures refuse other names. Coverage includes public HTML/metadata, hydration, auth guards, session renewal and paginated CRUD. Real Google OAuth still needs provider configuration.
 
-After schema edits, generate and review SQL, then commit schema and migration together. Never rewrite applied migrations or use `db:push` against shared databases. [Migration 0002](docs/deployment.md#existing-posts-and-migration-0002) needs a reviewed ownership backfill for existing posts.
+After schema edits, run `bun run db:generate`, review the SQL and commit schema and migration together. [Migration 0002](docs/deployment.md#existing-posts-and-migration-0002) needs a reviewed ownership backfill for existing posts.
 
 ## Configuration
 
@@ -145,7 +145,7 @@ Before deploying, replace sample content and social artwork, define product auth
 - [Deployment and migration safety](docs/deployment.md)
 - [Rendering and SEO](docs/rendering.md)
 - [Troubleshooting](docs/troubleshooting.md)
-- [AI harness, reviews and CI](docs/ai-harness.md)
+- [Agent rules](AGENTS.md) and [review checklist](REVIEW.md)
 
 ## License
 

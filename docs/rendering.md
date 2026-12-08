@@ -12,7 +12,7 @@ Elysium uses TanStack Start for the web application and Elysia for the API, auth
 
 The `tanstackStart` configuration explicitly pre-renders only `/` and `/get-started`. Automatic route discovery and link crawling are disabled, so adding a protected route cannot accidentally include it in static output. Keep user-specific data out of pre-rendered pages and their loaders.
 
-The root document and public pages do not read the visitor's session. The protected parent route reads the current request's session; the server helper forwards Better Auth's renewed cookies to the response. Each router owns its QueryClient. Private responses keep `Cache-Control: no-store`.
+The root document and public pages do not read the visitor's session. The protected parent route reads the current request's session; the server helper forwards Better Auth's renewed cookies to the response.
 
 ## Choose a mode for a new page
 

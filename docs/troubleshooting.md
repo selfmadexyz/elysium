@@ -14,7 +14,7 @@ APP_URL=http://localhost:3000
 
 Include the secret and OAuth values from the [quick start](../README.md#quick-start). OAuth placeholders allow email/password development only.
 
-The web process embeds Elysia and needs backend configuration for API/session requests. Root `bun run dev` and `bun run dev:web` load `packages/backend/.env`; `bun run dev` also prepares the database. Production must receive these values through runtime configuration. Never expose them as `VITE_*` variables.
+The web process embeds Elysia and needs backend configuration for API/session requests. Root `bun run dev` and `bun run dev:web` load `packages/backend/.env`; `bun run dev` also prepares the database. Production must receive these values through runtime configuration.
 
 ## PostgreSQL does not start
 
@@ -60,7 +60,7 @@ Set public `VITE_SITE_URL` before `bun run build` or the image build, then rebui
 
 Run `bun run db:migrate` to see the full Drizzle error. Check the URL, readiness, permissions and committed SQL under `packages/backend/drizzle/`.
 
-If migration 0002 finds unowned posts, use the [reviewed backfill procedure](deployment.md#existing-posts-and-migration-0002). Do not bypass its guard, invent owners or delete rows to make deployment pass. Generate migrations with `bun run db:generate` after schema edits; reserve `db:push` for disposable local development.
+If migration 0002 finds unowned posts, use the [reviewed backfill procedure](deployment.md#existing-posts-and-migration-0002). Do not bypass its guard, invent owners or delete rows to make deployment pass.
 
 ## Tests fail before running
 

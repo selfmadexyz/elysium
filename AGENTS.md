@@ -30,20 +30,20 @@ Stack: Bun 1.4.4 workspaces, TypeScript, React 19, TanStack Start/Router/Query/F
 
 ## Data
 
-PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route + Zod (`modules/<feature>/index.ts`) → Eden `treaty<App>` (`web/src/lib/client.ts`) → TanStack Query hook (`web/src/hooks/use-*.ts`) → React.
+PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route + Zod (`modules/<feature>/index.ts`) → Eden `treaty<App>` (`web/src/lib/client.ts`) → TanStack Query hook (`web/src/hooks/<feature>.ts`) → React.
 
-- PostgreSQL is the source of truth; the browser holds only the Query cache. A mutation invalidates the owning query key prefix (`['posts']`) on success, never patches local copies.
+- PostgreSQL is the source of truth; the browser holds only the Query cache. A mutation declares the owning query key prefix in `meta.invalidates` (`['posts']`), which the `MutationCache` in `getRouter()` invalidates on success; it never patches local copies.
 - Every API response is `Cache-Control: no-store` (`backend/src/app.ts`); only static assets get public cache headers (`web/vite.config.ts` `routeRules`). A session-dependent response never gets a public or shared cache entry.
 - `getRouter()` (`web/src/router.tsx`) builds a new router and `QueryClient` per invocation; never hoist either to module scope or share a session or query cache across requests.
 - Services return `undefined` (or `false` for a delete) when a row is missing or not owned, and throw only on unexpected failures. Routes answer an expected failure with `status(4xx, { error, message })` declared in `response`, returned or thrown from a helper; nothing checks a thrown status against `response`, so it must carry `{ error, message }`. The global `onError` in `app.ts` passes a thrown 4xx `status()` through, answers validation and parse errors with 400 and any other throw (a thrown 5xx `status()` included) with a 500 whose message, like validation details, is hidden in production. A route never returns a 5xx itself.
-- Hooks turn an Eden error into `throw new Error(response.error.value.message)` and treat missing `data` as an error; keep that shape so pages render their error state.
+- Hooks wrap every Eden call in `unwrap()` (`web/src/lib/api.ts`), which throws the API's `message` and treats missing `data` as an error, so pages render their error state. Mutation errors and `meta.successMessage` toast from the `MutationCache`, not from each hook.
 - Session reads go through Better Auth with `returnHeaders: true` and forward renewed `set-cookie` headers (`modules/auth/middleware.ts`, `web/src/lib/auth-server.ts`); a new session read keeps that forwarding.
 
 ### Type contracts
 
-- API request/response shapes live in `packages/contracts/src/<feature>.ts` as Zod schemas plus `z.infer` types; the backend registers them as Elysia models in `model.ts`, the web forms validate with the same schemas and import the types from `@elysium/contracts/*`. A limit is changed there only, never copied into a form. Contracts import nothing but `zod`.
+- API request/response shapes live in `packages/contracts/src/<feature>.ts` as Zod schemas plus `z.infer` types; the backend registers them as Elysia models in `model.ts`, the web forms validate with the same schemas and import the types from `@elysium/contracts/*`. A limit is changed there only, never copied into a form.
 - Backend-only validation (query params, pagination) lives in the feature's `model.ts`; HTTP wiring in `index.ts`; queries and business rules in `service.ts`.
-- Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not widen a route to `any` or bypass it with raw `fetch`.
+- Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not bypass it with raw `fetch`.
 - DB shapes live in `backend/src/database/schema.ts`. A schema change ships a generated migration (`bun run db:generate`) in `packages/backend/drizzle/`; never edit an applied migration or run `db:push` against a shared database. The PR says how the change behaves with old rows and whether a revert is safe.
 - Env vars are declared in `backend/src/env.ts` (one Zod schema; empty values count as unset, undeclared variables are ignored) and `packages/backend/.env.example` together. Backend secrets never reach a browser import, a `VITE_*` variable or a log line.
 
@@ -53,7 +53,7 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 - The `_authenticated` redirect is UX only; authorization is the server's. Every private API route uses the `auth: true` macro and reads identity from the resolved `user`, never from a body, param or query.
 - Posts are private to their author. Every list/get/update/delete query keeps the `authorId` predicate next to the ID; create assigns `authorId` from the session. Request contracts never accept an `authorId`.
 - Another user's post answers 404, like a missing one; never 403 or any response that reveals it exists.
-- List pagination: `limit` 1–100, default 20, `offset` ≥ 0 (`modules/posts/model.ts`, `service.ts`), newest first by `id`. The web asks for `POSTS_PAGE_SIZE + 1` rows to know whether a next page exists (`hooks/use-posts.ts`).
+- List pagination: `limit` 1–100, default 20, `offset` ≥ 0 (`modules/posts/model.ts`, `service.ts`), newest first by `id`. The web asks for `POSTS_PAGE_SIZE + 1` rows to know whether a next page exists (`hooks/posts.ts`).
 - Vocabulary: "post" (title ≤ 255 chars, also the `varchar(255)` column, so raising it needs a migration; body ≤ 20 000 chars; from `contracts/src/posts.ts`), "author" (the session user who owns it).
 - TODO(owner): there are no roles, sharing or admin access; define them before adding any access path other than "author only".
 
@@ -66,6 +66,7 @@ Path-scoped rules live in [.github/instructions/react.instructions.md](.github/i
 - Full descriptive names (`event`, `index`, `response`), including callback params; `i`/`j`/`k` only in tight numeric loops.
 - Helpers: inline by default, even if longer; no generic mini helpers (`sum(fn)`, `isDefined`), write the explicit loop with one named line per value. Never export "for later": export only what another file imports, delete code with no caller.
 - More than two parameters, or two or more callbacks: one destructured object typed by a named `type XArgs`, called with named fields (`startRun({ key, amount, onSuccess })`). A positional signature is converted when touched.
+- Biome errors on `any`, `interface` (use `type`), array-index keys and imports across package boundaries: contracts import only `zod`, the web imports only the backend's `App` type (the server-only `routes/api.$.ts` and `lib/auth-server.ts` excepted). Fix the code; a `biome-ignore` carries its reason.
 - Duplicated code is fine, a duplicated rule is not. A constant, limit, value list, label map or parse/format pair lives in one place; extract on the third use or when two places must stay identical. Grep for the existing guard or formatter before writing one.
 
 ## Testing
@@ -75,7 +76,7 @@ Path-scoped rules live in [.github/instructions/react.instructions.md](.github/i
 - Expected values come from the rule's source (spec, shared constant, a case computed by hand), never from running or reading the code under test. Literals only: no snapshot, no loop or formula that recomputes the result.
 - Before keeping a test, break the line it guards and watch it fail; a test that stays green is deleted, not kept for coverage. Applies to tests added or touched.
 - A test that would still pass if the code under test returned nothing (`undefined`, `[]`, `null`) or did nothing checks nothing: assert the value or the side effect. An expected empty result or error is tested next to a case where the result is not empty.
-- A function over the linter's cognitive complexity warning is split or simplified when touched, not left for later.
+- A function over Biome's cognitive complexity warning (above 15) is split or simplified when touched, not left for later.
 - Mock only boundaries (DB, external APIs, auth, HTTP), and when the rule is a filter (user, org, role, tenant) assert what the boundary received (the compiled query params, the request's filter and variables).
 - Every scope or permission rule has a negative case: another user, another org, a lower role.
 - UI tests query by role or label and assert what the user sees.
@@ -88,7 +89,7 @@ The shipkit skills read their commands from this section; keep every line accura
 - After cloning, `bun run hooks` once installs the pre-push hook (`.githooks/`: lint, typecheck, harness tests, comment check).
 - Default branch: `main`.
 - Install: `bun install --frozen-lockfile` (Bun version pinned in `.bun-version`).
-- Lint: `bun run lint` (Biome). Typecheck: `bun run typecheck` (`bun check --no-script`, Bun's TypeScript 7 checker, on harness, contracts, backend, web; under a second). Editors keep the `typescript` package, so a tsconfig must stay valid for both. Added comments: `bun run lint:comments`.
+- Lint: `bun run lint` (Biome 2.6, `biome.json`). Typecheck: `bun run typecheck` (`bun check --no-script`, Bun's TypeScript 7 checker, on harness, contracts, backend, web; under a second). Editors keep the `typescript` package, so a tsconfig must stay valid for both. Added comments: `bun run lint:comments`.
 - Build: `bun run build` (Vite build, then `bun check --no-script` for the web package), needed when `packages/web/**`, `packages/backend/src/**`, `packages/contracts/**`, a `package.json` or `bun.lock` change. `packages/web/Dockerfile` is checked by the `images` CI job (`scripts/smoke-image.sh`), not by this build.
 - Tests: `bun run test` (harness + every package); per package `bun run --cwd packages/backend test` (Bun; database tests need `RUN_DATABASE_TESTS=1` and `DATABASE_URL` set in the shell to a migrated database named exactly `elysium_test`, otherwise `packages/backend/.env` supplies it; `bun run test:integration` does all of it in a throwaway Docker PostgreSQL), `bun run --cwd packages/web test` (Bun, `src/**/*.test.ts`), `bun run test:harness` for `scripts/`.
 - E2E: `e2e/` (Playwright, `chromium` project). Export `E2E_DATABASE_URL` (database `elysium_test` or `elysium_e2e`; `e2e/auth-posts.spec.ts` throws without it), run `DATABASE_URL="$E2E_DATABASE_URL" bun run --cwd packages/backend db:migrate`, `bun run build`, `bunx playwright install chromium`, then `bun run test:e2e`: `playwright.config.ts` starts the built Nitro server on port 3100 against that database. A signed-in user comes from `signIn()` in `e2e/auth-posts.spec.ts`: it signs up through the API, marks the email verified in the database, then signs in; the UI sign-up alone stops at email verification.
@@ -101,11 +102,11 @@ The shipkit skills read their commands from this section; keep every line accura
 - One concern per PR: small diff, short human-readable body; unrelated fixes go in their own PR. Conventional titles and commits (`feat(web): …`, `fix(api): …`, `chore(ci): …`), in English.
 - Never push to a merged PR's branch: check `gh pr view` first, and move follow-ups to a new PR from the default branch.
 - Branches: `feat/…`, `fix/…`, `chore/…`, named after the change.
-- Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the shipkit plugin, through `/shipkit:start`: plan, design check when the change sets a pattern, one approval, code, then `/shipkit:ship`, `/shipkit:watch-pr` and `/shipkit:learn`.
+- Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the shipkit plugin, through `/shipkit:start`: plan, design check when the change sets a pattern, one approval, code, then `/shipkit:ship-pr`, `/shipkit:watch-pr` and `/shipkit:learn`.
 - Deferred or unrelated findings go in `BACKLOG.md` (Now / Next / Later / Ideas), not in the PR.
-- Skills (shipkit plugin, enabled in `.claude/settings.json`): `/shipkit:start`, `/shipkit:ship`, `/shipkit:watch-pr`, `/shipkit:learn`, `/shipkit:design-critic`. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
+- Skills (shipkit plugin, enabled in `.claude/settings.json`): `/shipkit:start`, `/shipkit:ship-pr`, `/shipkit:watch-pr`, `/shipkit:learn`, `/shipkit:design-critic`. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
 - A mistake caught twice becomes a test, a lint rule or one bullet here or in `.github/instructions/` (`/shipkit:learn`), never a comment.
-- Review checklist and risk tiers: [REVIEW.md](REVIEW.md). CI and external setup: [docs/ai-harness.md](docs/ai-harness.md).
+- Review checklist and risk tiers: [REVIEW.md](REVIEW.md). GitHub settings outside the checkout: [docs/deployment.md](docs/deployment.md#github-setup).
 
 ## Done means
 

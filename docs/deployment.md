@@ -11,7 +11,7 @@ Run one TanStack Start/Nitro web service with its embedded Elysia `/api/*` handl
 | `elysium-web` | Bun web/API server, non-root user, port 3000 |
 | `elysium-migrate` | One-shot Drizzle migration runner |
 
-CI builds and smokes both images after all five validation jobs pass, then publishes the exact saved/tested artifacts only on `main` pushes. Production publication requires repository variable `PUBLIC_APP_URL`, passed to the build as `VITE_SITE_URL`. [Harness documentation](ai-harness.md#ci-and-image-publication) describes the gates and external GitHub setup; image publication does not deploy an application.
+CI builds and smokes both images after all five validation jobs pass, then publishes the exact saved/tested artifacts only on `main` pushes. Production publication requires repository variable `PUBLIC_APP_URL`, passed to the build as `VITE_SITE_URL`. The jobs are listed in `.github/workflows/ci.yml` and `docker.yml`; image publication does not deploy an application.
 
 Canonical and social URLs are compiled into the web artifact:
 
@@ -60,7 +60,7 @@ Before applying it to a database containing posts:
 3. review a mapping to real authentication users and backfill every post;
 4. rerun the committed migration to install the foreign key, index and `NOT NULL` constraint.
 
-Fresh or empty databases migrate directly. Never rewrite an applied migration or use `db:push` on a shared database.
+Fresh or empty databases migrate directly.
 
 Treat this ownership rollout as forward-only unless a rollback is reviewed with the data owner. Old code cannot insert posts after `author_id` becomes required; restoring its shared-post authorization exposes data across users. Prefer a compatible forward fix. Otherwise coordinate compatible code with a reviewed inverse migration or restore a verified backup; reverting code alone is insufficient.
 
@@ -103,3 +103,11 @@ The web server handles generated pages, SSR, assets and API forwarding. Elysia h
 | Icons | Public, one day; stale for one week while revalidating |
 
 Keep personalized HTML and API responses out of shared caches. Longer caching for a public server-rendered route needs an explicit invalidation policy. Build-generated public pages remain at their build version until rebuilt; see [rendering](rendering.md).
+
+## GitHub setup
+
+These settings live on GitHub, not in the checkout, so no file here proves they exist.
+
+- Branch ruleset on `main`: require PRs, the five validation jobs (`lint`, `audit`, `test-backend`, `test-web`, `test-e2e`), the image jobs, resolved conversations and human approvals as appropriate. Run the workflow once first so GitHub discovers the exact check names, including the reusable workflow's nested image jobs; there is no aggregate gate job. Add CODEOWNERS only once maintainers are known.
+- Reviewers: Copilot code review or a Claude reviewer integration is not enabled by these files and no API key is committed. Give each one `REVIEW.md` as its checklist.
+- Dependabot (`.github/dependabot.yml`) opens Bun and GitHub Actions updates; they need review and passing checks, and auto-merge is not enabled.
