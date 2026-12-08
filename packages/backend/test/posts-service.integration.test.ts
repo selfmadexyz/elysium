@@ -114,7 +114,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
         ['GET', '/posts/abc'],
         ['PUT', '/posts/2147483648'],
         ['DELETE', '/posts/2147483648'],
-      ]) {
+      ] as const) {
         const invalidId = await request(path, {
           method,
           headers: { ...headers, Cookie: cookie },
