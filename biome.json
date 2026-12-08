@@ -87,7 +87,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@backend/**", "@frontend/**", "@elysium/**", "elysia", "drizzle-orm", "react"],
+                    "group": ["**", "!zod", "!zod/**", "!./**"],
                     "message": "Contracts are browser-safe and depend only on zod."
                   }
                 ]
@@ -113,7 +113,13 @@
                 },
                 "patterns": [
                   {
-                    "group": ["@backend/**", "!@backend/app"],
+                    "group": [
+                      "@backend/**",
+                      "!@backend/app",
+                      "@elysium/backend",
+                      "@elysium/backend/**",
+                      "**/backend/**"
+                    ],
                     "message": "The web imports only the App type from @backend/app."
                   }
                 ]

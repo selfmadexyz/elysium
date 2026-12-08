@@ -60,7 +60,7 @@ Before applying it to a database containing posts:
 3. review a mapping to real authentication users and backfill every post;
 4. rerun the committed migration to install the foreign key, index and `NOT NULL` constraint.
 
-Fresh or empty databases migrate directly.
+Fresh or empty databases migrate directly. Never rewrite an applied migration or run `db:push` against a shared database.
 
 Treat this ownership rollout as forward-only unless a rollback is reviewed with the data owner. Old code cannot insert posts after `author_id` becomes required; restoring its shared-post authorization exposes data across users. Prefer a compatible forward fix. Otherwise coordinate compatible code with a reviewed inverse migration or restore a verified backup; reverting code alone is insufficient.
 
@@ -111,3 +111,4 @@ These settings live on GitHub, not in the checkout, so no file here proves they 
 - Branch ruleset on `main`: require PRs, the five validation jobs (`lint`, `audit`, `test-backend`, `test-web`, `test-e2e`), the image jobs, resolved conversations and human approvals as appropriate. Run the workflow once first so GitHub discovers the exact check names, including the reusable workflow's nested image jobs; there is no aggregate gate job. Add CODEOWNERS only once maintainers are known.
 - Reviewers: Copilot code review or a Claude reviewer integration is not enabled by these files and no API key is committed. Give each one `REVIEW.md` as its checklist.
 - Dependabot (`.github/dependabot.yml`) opens Bun and GitHub Actions updates; they need review and passing checks, and auto-merge is not enabled.
+- Fork PRs run CI without GHCR credentials; only pushes to `main` log in and publish.

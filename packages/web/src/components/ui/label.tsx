@@ -1,4 +1,4 @@
-/** biome-ignore-all lint/a11y/noLabelWithoutControl: <> */
+/** biome-ignore-all lint/a11y/noLabelWithoutControl: callers associate the control through htmlFor or children */
 import { cn } from '@frontend/lib/utils';
 import type * as React from 'react';
 

@@ -43,7 +43,7 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 
 - API request/response shapes live in `packages/contracts/src/<feature>.ts` as Zod schemas plus `z.infer` types; the backend registers them as Elysia models in `model.ts`, the web forms validate with the same schemas and import the types from `@elysium/contracts/*`. A limit is changed there only, never copied into a form.
 - Backend-only validation (query params, pagination) lives in the feature's `model.ts`; HTTP wiring in `index.ts`; queries and business rules in `service.ts`.
-- Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not bypass it with raw `fetch`.
+- Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not widen a route with `z.any()`/`z.unknown()` schemas or bypass it with raw `fetch`.
 - DB shapes live in `backend/src/database/schema.ts`. A schema change ships a generated migration (`bun run db:generate`) in `packages/backend/drizzle/`; never edit an applied migration or run `db:push` against a shared database. The PR says how the change behaves with old rows and whether a revert is safe.
 - Env vars are declared in `backend/src/env.ts` (one Zod schema; empty values count as unset, undeclared variables are ignored) and `packages/backend/.env.example` together. Backend secrets never reach a browser import, a `VITE_*` variable or a log line.
 
@@ -86,7 +86,7 @@ Path-scoped rules live in [.github/instructions/react.instructions.md](.github/i
 
 The shipkit skills read their commands from this section; keep every line accurate.
 
-- After cloning, `bun run hooks` once installs the pre-push hook (`.githooks/`: lint, typecheck, harness tests, comment check).
+- After cloning, `bun run hooks` once installs the pre-push hook (`.githooks/`: lint, typecheck, harness tests, comment check). `git push --no-verify` skips it; CI is the gate.
 - Default branch: `main`.
 - Install: `bun install --frozen-lockfile` (Bun version pinned in `.bun-version`).
 - Lint: `bun run lint` (Biome 2.6, `biome.json`). Typecheck: `bun run typecheck` (`bun check --no-script`, Bun's TypeScript 7 checker, on harness, contracts, backend, web; under a second). Editors keep the `typescript` package, so a tsconfig must stay valid for both. Added comments: `bun run lint:comments`.
@@ -104,7 +104,7 @@ The shipkit skills read their commands from this section; keep every line accura
 - Branches: `feat/…`, `fix/…`, `chore/…`, named after the change.
 - Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the shipkit plugin, through `/shipkit:start`: plan, design check when the change sets a pattern, one approval, code, then `/shipkit:ship-pr`, `/shipkit:watch-pr` and `/shipkit:learn`.
 - Deferred or unrelated findings go in `BACKLOG.md` (Now / Next / Later / Ideas), not in the PR.
-- Skills (shipkit plugin, enabled in `.claude/settings.json`): `/shipkit:start`, `/shipkit:ship-pr`, `/shipkit:watch-pr`, `/shipkit:learn`, `/shipkit:design-critic`. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
+- Skills (shipkit plugin, enabled in `.claude/settings.json`): `/shipkit:start`, `/shipkit:ship-pr`, `/shipkit:watch-pr`, `/shipkit:learn`, `/shipkit:design-critic`. It comes from a private marketplace: without access, Claude Code's install offer fails and nothing else changes. `.claude/settings.json` also denies agent reads of `.env` files. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
 - A mistake caught twice becomes a test, a lint rule or one bullet here or in `.github/instructions/` (`/shipkit:learn`), never a comment.
 - Review checklist and risk tiers: [REVIEW.md](REVIEW.md). GitHub settings outside the checkout: [docs/deployment.md](docs/deployment.md#github-setup).
 
