@@ -45,7 +45,7 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 - Backend-only validation (query params, pagination) lives in the feature's `model.ts`; HTTP wiring in `index.ts`; queries and business rules in `service.ts`.
 - Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not widen a route to `any` or bypass it with raw `fetch`.
 - DB shapes live in `backend/src/database/schema.ts`. A schema change ships a generated migration (`bun run db:generate`) in `packages/backend/drizzle/`; never edit an applied migration or run `db:push` against a shared database. The PR says how the change behaves with old rows and whether a revert is safe.
-- Env vars are declared in `backend/src/env.ts` (validated, `additionalProperties: false`) and `packages/backend/.env.example` together. Backend secrets never reach a browser import, a `VITE_*` variable or a log line.
+- Env vars are declared in `backend/src/env.ts` (one Zod schema; empty values count as unset, undeclared variables are ignored) and `packages/backend/.env.example` together. Backend secrets never reach a browser import, a `VITE_*` variable or a log line.
 
 ## Product rules
 

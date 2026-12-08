@@ -1,137 +1,131 @@
-import { Type } from '@sinclair/typebox';
-import { TypeCompiler } from '@sinclair/typebox/compiler';
-import { Value } from '@sinclair/typebox/value';
+import { z } from 'zod';
 
-const envSchema = Type.Object(
-  {
-    NODE_ENV: Type.Union([Type.Literal('development'), Type.Literal('test'), Type.Literal('production')], {
-      default: 'development',
-    }),
-    DATABASE_URL: Type.String({ minLength: 1 }),
-    PORT: Type.Integer({ minimum: 1, maximum: 65_535, default: 3001 }),
-    BETTER_AUTH_SECRET: Type.String({ minLength: 32 }),
-    BETTER_AUTH_URL: Type.String({ minLength: 1 }),
-    GOOGLE_CLIENT_ID: Type.String({ minLength: 1 }),
-    GOOGLE_CLIENT_SECRET: Type.String({ minLength: 1 }),
-    APP_URL: Type.String({ minLength: 1 }),
-    LOG_LEVEL: Type.Union([Type.Literal('debug'), Type.Literal('info'), Type.Literal('warn'), Type.Literal('error')], {
-      default: 'info',
-    }),
-    OTEL_SERVICE_NAME: Type.String({ minLength: 1, default: 'elysium' }),
-    EMAIL_TRANSPORT: Type.Optional(Type.Union([Type.Literal('smtp'), Type.Literal('console')])),
-    EMAIL_FROM: Type.Optional(Type.String({ minLength: 3 })),
-    SMTP_URL: Type.Optional(Type.String({ minLength: 1 })),
-    OTEL_EXPORTER_OTLP_ENDPOINT: Type.Optional(Type.String({ minLength: 1 })),
-    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: Type.Optional(Type.String({ minLength: 1 })),
-    OTEL_EXPORTER_OTLP_HEADERS: Type.Optional(Type.String({ minLength: 1 })),
-    OTEL_EXPORTER_OTLP_LOGS_HEADERS: Type.Optional(Type.String({ minLength: 1 })),
-  },
-  { additionalProperties: false },
-);
-
-type ParsedEnv = typeof envSchema.static;
-
-export type Env = Omit<ParsedEnv, 'EMAIL_TRANSPORT'> & {
-  EMAIL_TRANSPORT: NonNullable<ParsedEnv['EMAIL_TRANSPORT']>;
-  OTLP_LOGS?: { url: string; headers: Record<string, string> };
-};
-
-const compiledEnvSchema = TypeCompiler.Compile(envSchema);
 const placeholderSecret = 'your-secret-key-here-generate-with-openssl-rand-base64-32';
+const localHostnames = ['localhost', '127.0.0.1', '::1'];
 
-const parseHttpUrl = (name: 'APP_URL' | 'BETTER_AUTH_URL', value: string, nodeEnv: Env['NODE_ENV']) => {
-  let url: URL;
+const parseUrl = (value: string) => {
   try {
-    url = new URL(value);
+    return new URL(value);
   } catch {
-    throw new Error(`${name} must be a valid absolute URL`);
+    return undefined;
   }
-
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`${name} must use http or https`);
-  }
-
-  const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1';
-  if (nodeEnv === 'production' && url.protocol !== 'https:' && !isLocalhost) {
-    throw new Error(`${name} must use https in production`);
-  }
-
-  return url.origin;
 };
 
-const parseOtlpLogs = (decoded: ParsedEnv): Env['OTLP_LOGS'] => {
-  const name = decoded.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
-    ? 'OTEL_EXPORTER_OTLP_LOGS_ENDPOINT'
-    : 'OTEL_EXPORTER_OTLP_ENDPOINT';
-  const endpoint = decoded[name];
-  if (!endpoint) return undefined;
+const isHttp = (url: URL) => url.protocol === 'http:' || url.protocol === 'https:';
 
-  let url: URL;
-  try {
-    url = new URL(endpoint);
-  } catch {
-    throw new Error(`${name} must be a valid absolute URL`);
+const httpUrl = z.string().transform((value, context) => {
+  const url = parseUrl(value);
+  if (!url) {
+    context.addIssue({ code: 'custom', message: 'must be a valid absolute URL' });
+    return z.NEVER;
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`${name} must use http or https`);
+  if (!isHttp(url)) {
+    context.addIssue({ code: 'custom', message: 'must use http or https' });
+    return z.NEVER;
   }
-  if (name === 'OTEL_EXPORTER_OTLP_ENDPOINT') {
-    url.pathname = `${url.pathname.replace(/\/$/, '')}/v1/logs`;
-  }
+  return url;
+});
 
-  const headers: Record<string, string> = {};
-  for (const pair of (decoded.OTEL_EXPORTER_OTLP_LOGS_HEADERS ?? decoded.OTEL_EXPORTER_OTLP_HEADERS ?? '').split(',')) {
-    if (!pair.trim()) continue;
-    const separator = pair.indexOf('=');
-    if (separator < 1) {
-      throw new Error('OTLP headers must be comma-separated key=value pairs');
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    DATABASE_URL: z.string().refine((value) => ['postgres:', 'postgresql:'].includes(parseUrl(value)?.protocol ?? ''), {
+      message: 'must use postgres or postgresql',
+    }),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32)
+      .refine((value) => value !== placeholderSecret, { message: 'must not use the example placeholder' }),
+    BETTER_AUTH_URL: httpUrl,
+    GOOGLE_CLIENT_ID: z.string(),
+    GOOGLE_CLIENT_SECRET: z.string(),
+    APP_URL: httpUrl,
+    LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+    OTEL_SERVICE_NAME: z.string().default('elysium'),
+    EMAIL_TRANSPORT: z.enum(['smtp', 'console']).optional(),
+    EMAIL_FROM: z.string().min(3).optional(),
+    SMTP_URL: z
+      .string()
+      .refine((value) => /^smtps?:$/.test(new URL(value, 'invalid:/').protocol), {
+        message: 'must use smtp:// or smtps://',
+      })
+      .optional(),
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(),
+    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: z.string().optional(),
+    OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
+    OTEL_EXPORTER_OTLP_LOGS_HEADERS: z.string().optional(),
+  })
+  .transform((parsed, context) => {
+    for (const name of ['APP_URL', 'BETTER_AUTH_URL'] as const) {
+      const url = parsed[name];
+      if (parsed.NODE_ENV === 'production' && url.protocol !== 'https:' && !localHostnames.includes(url.hostname)) {
+        context.addIssue({ code: 'custom', path: [name], message: 'must use https in production' });
+      }
     }
-    headers[decodeURIComponent(pair.slice(0, separator).trim())] = decodeURIComponent(pair.slice(separator + 1).trim());
-  }
 
-  return { url: url.toString(), headers };
-};
+    const emailTransport = parsed.EMAIL_TRANSPORT ?? (parsed.NODE_ENV === 'production' ? 'smtp' : 'console');
+    if (emailTransport === 'smtp' && (!parsed.SMTP_URL || !parsed.EMAIL_FROM)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'SMTP_URL and EMAIL_FROM are required when EMAIL_TRANSPORT is smtp',
+      });
+    }
+
+    const endpointName = parsed.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+      ? 'OTEL_EXPORTER_OTLP_LOGS_ENDPOINT'
+      : 'OTEL_EXPORTER_OTLP_ENDPOINT';
+    const endpoint = parsed[endpointName];
+    let otlpLogs: { url: string; headers: Record<string, string> } | undefined;
+    if (endpoint) {
+      const url = parseUrl(endpoint);
+      if (!url || !isHttp(url)) {
+        context.addIssue({ code: 'custom', path: [endpointName], message: 'must use http or https' });
+        return z.NEVER;
+      }
+      if (endpointName === 'OTEL_EXPORTER_OTLP_ENDPOINT') {
+        url.pathname = `${url.pathname.replace(/\/$/, '')}/v1/logs`;
+      }
+
+      const headers: Record<string, string> = {};
+      for (const pair of (parsed.OTEL_EXPORTER_OTLP_LOGS_HEADERS ?? parsed.OTEL_EXPORTER_OTLP_HEADERS ?? '').split(
+        ',',
+      )) {
+        if (!pair.trim()) continue;
+        const separator = pair.indexOf('=');
+        if (separator < 1) {
+          context.addIssue({ code: 'custom', message: 'OTLP headers must be comma-separated key=value pairs' });
+          return z.NEVER;
+        }
+        headers[decodeURIComponent(pair.slice(0, separator).trim())] = decodeURIComponent(
+          pair.slice(separator + 1).trim(),
+        );
+      }
+      otlpLogs = { url: url.toString(), headers };
+    }
+
+    return {
+      ...parsed,
+      APP_URL: parsed.APP_URL.origin,
+      BETTER_AUTH_URL: parsed.BETTER_AUTH_URL.origin,
+      EMAIL_TRANSPORT: emailTransport,
+      ...(otlpLogs && { OTLP_LOGS: otlpLogs }),
+    };
+  });
+
+export type Env = z.output<typeof envSchema>;
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const values = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined && value !== ''));
-  const candidate = Value.Convert(envSchema, Value.Default(envSchema, values));
-  Value.Clean(envSchema, candidate);
-
-  const errors = Array.from(compiledEnvSchema.Errors(candidate));
-  if (errors.length > 0) {
-    throw new Error(errors.map((error) => `${error.path || '/'} ${error.message}`).join('; '));
+  const result = envSchema.safeParse(values);
+  if (!result.success) {
+    throw new Error(
+      result.error.issues
+        .map((issue) => (issue.path.length > 0 ? `${issue.path.join('.')} ${issue.message}` : issue.message))
+        .join('; '),
+    );
   }
-
-  const decoded = compiledEnvSchema.Decode(candidate);
-  const databaseUrl = new URL(decoded.DATABASE_URL);
-  if (databaseUrl.protocol !== 'postgres:' && databaseUrl.protocol !== 'postgresql:') {
-    throw new Error('DATABASE_URL must use postgres or postgresql');
-  }
-
-  if (decoded.BETTER_AUTH_SECRET === placeholderSecret) {
-    throw new Error('BETTER_AUTH_SECRET must not use the example placeholder');
-  }
-
-  const otlpLogs = parseOtlpLogs(decoded);
-
-  const appUrl = parseHttpUrl('APP_URL', decoded.APP_URL, decoded.NODE_ENV);
-  const betterAuthUrl = parseHttpUrl('BETTER_AUTH_URL', decoded.BETTER_AUTH_URL, decoded.NODE_ENV);
-
-  const emailTransport = decoded.EMAIL_TRANSPORT ?? (decoded.NODE_ENV === 'production' ? 'smtp' : 'console');
-  if (emailTransport === 'smtp' && (!decoded.SMTP_URL || !decoded.EMAIL_FROM)) {
-    throw new Error('SMTP_URL and EMAIL_FROM are required when EMAIL_TRANSPORT is smtp');
-  }
-  if (decoded.SMTP_URL && !/^smtps?:$/.test(new URL(decoded.SMTP_URL, 'invalid:/').protocol)) {
-    throw new Error('SMTP_URL must use smtp:// or smtps://');
-  }
-
-  return {
-    ...decoded,
-    EMAIL_TRANSPORT: emailTransport,
-    ...(otlpLogs && { OTLP_LOGS: otlpLogs }),
-    APP_URL: appUrl,
-    BETTER_AUTH_URL: betterAuthUrl,
-  };
+  return result.data;
 }
 
 export const env = (() => {

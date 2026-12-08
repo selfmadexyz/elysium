@@ -117,4 +117,61 @@ describe('parseEnv', () => {
     expect(parsed.OTLP_LOGS).toBeUndefined();
     expect(parsed.SMTP_URL).toBeUndefined();
   });
+
+  it('rejects a non-PostgreSQL database URL, so a wrong driver fails at startup instead of on the first query', () => {
+    expect(() => parseEnv({ ...validEnv, DATABASE_URL: 'mysql://root@localhost/app' })).toThrow(
+      'DATABASE_URL must use postgres or postgresql',
+    );
+    expect(parseEnv({ ...validEnv, DATABASE_URL: 'postgres://localhost/app' }).DATABASE_URL).toBe(
+      'postgres://localhost/app',
+    );
+  });
+
+  it('requires a secret of at least 32 characters, so session signatures cannot be brute-forced', () => {
+    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(31) })).toThrow('BETTER_AUTH_SECRET');
+    expect(parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(32) }).BETTER_AUTH_SECRET).toBe('a'.repeat(32));
+  });
+
+  it('accepts only a TCP port, so the server never binds to a value the OS rejects', () => {
+    expect(() => parseEnv({ ...validEnv, PORT: '0' })).toThrow('PORT');
+    expect(() => parseEnv({ ...validEnv, PORT: '65536' })).toThrow('PORT');
+    expect(parseEnv({ ...validEnv, PORT: '65535' }).PORT).toBe(65_535);
+    expect(parseEnv({ ...validEnv, PORT: undefined }).PORT).toBe(3001);
+  });
+
+  it('reduces both auth URLs to their origin and requires https for BETTER_AUTH_URL in production, so cookies stay secure', () => {
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      EMAIL_TRANSPORT: 'console',
+      APP_URL: 'https://app.example.com/dashboard',
+    };
+
+    expect(() => parseEnv({ ...production, BETTER_AUTH_URL: 'http://auth.example.com' })).toThrow(
+      'BETTER_AUTH_URL must use https in production',
+    );
+    const parsed = parseEnv({ ...production, BETTER_AUTH_URL: 'https://auth.example.com/api/auth' });
+    expect(parsed.APP_URL).toBe('https://app.example.com');
+    expect(parsed.BETTER_AUTH_URL).toBe('https://auth.example.com');
+  });
+
+  it('lets production run on http only on localhost, so a local production build can start', () => {
+    const parsed = parseEnv({
+      ...validEnv,
+      NODE_ENV: 'production',
+      EMAIL_TRANSPORT: 'console',
+      APP_URL: 'http://127.0.0.1:3100',
+      BETTER_AUTH_URL: 'http://localhost:3100',
+    });
+
+    expect(parsed.APP_URL).toBe('http://127.0.0.1:3100');
+    expect(parsed.BETTER_AUTH_URL).toBe('http://localhost:3100');
+  });
+
+  it('ignores variables it does not declare, so the rest of the process environment never fails startup', () => {
+    const parsed = parseEnv({ ...validEnv, HOME: '/root', PATH: '/usr/bin' });
+
+    expect('HOME' in parsed).toBe(false);
+    expect(parsed.PORT).toBe(4321);
+  });
 });
