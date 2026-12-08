@@ -108,12 +108,24 @@ describeDatabase('posts service PostgreSQL integration', () => {
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({ error: 'Validation Error' });
       }
-      const invalidId = await request('/posts/0', { headers: { Cookie: cookie } });
-      expect(await invalidId.json()).toEqual({
-        error: 'Validation Error',
-        message: 'Invalid post ID',
-        details: expect.any(Array),
-      });
+      for (const [method, path] of [
+        ['GET', '/posts/0'],
+        ['GET', '/posts/abc'],
+        ['PUT', '/posts/2147483648'],
+        ['DELETE', '/posts/2147483648'],
+      ] as const) {
+        const invalidId = await request(path, {
+          method,
+          headers: { ...headers, Cookie: cookie },
+          body: method === 'PUT' ? JSON.stringify({ title: 'Valid title' }) : undefined,
+        });
+        expect(invalidId.status).toBe(400);
+        expect(await invalidId.json()).toEqual({
+          error: 'Validation Error',
+          message: 'Invalid post ID',
+          details: expect.any(Array),
+        });
+      }
 
       const createPost = (body: unknown) =>
         request('/posts/', {
@@ -154,6 +166,21 @@ describeDatabase('posts service PostgreSQL integration', () => {
         expect(await response.json()).toEqual(postNotFound);
       }
       expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
+
+      const [signedInUser] = await db.select().from(table.user).where(eq(table.user.email, email));
+      const smuggled = await createPost({ title: 'Mine', body: 'Body', authorId: 'someone-else', id: 2_000_000_000 });
+      expect(smuggled.status).toBe(200);
+      const created = (await smuggled.json()) as { id: number; authorId: string };
+      expect(created.authorId).toBe(signedInUser?.id ?? '');
+      expect(created.id).not.toBe(2_000_000_000);
+      const moved = await request(`/posts/${created.id}`, {
+        method: 'PUT',
+        headers: { ...headers, Cookie: cookie },
+        body: JSON.stringify({ title: 'Still mine', authorId: 'someone-else' }),
+      });
+      expect(moved.status).toBe(200);
+      const [stored] = await db.select().from(table.postsTable).where(eq(table.postsTable.id, created.id));
+      expect(stored).toMatchObject({ title: 'Still mine', authorId: signedInUser?.id ?? '' });
     } finally {
       await db.delete(table.user).where(eq(table.user.email, email));
     }

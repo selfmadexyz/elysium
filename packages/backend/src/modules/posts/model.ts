@@ -8,7 +8,11 @@ export const listPostsQuery = z.object({
 });
 
 export const postIdParams = z.object({
-  id: z.coerce.number<number>().int('Invalid post ID').min(1, 'Invalid post ID').max(2_147_483_647, 'Invalid post ID'),
+  id: z.coerce
+    .number<number>('Invalid post ID')
+    .int('Invalid post ID')
+    .min(1, 'Invalid post ID')
+    .max(2_147_483_647, 'Invalid post ID'),
 });
 
 export const PostModel = new Elysia({ name: 'Post.Model' }).model({

@@ -18,6 +18,18 @@ describe('post contracts', () => {
     expect(empty.error?.issues[0]?.path).toEqual(['title']);
   });
 
+  it('requires a body, so a post never saves with nothing to read', () => {
+    expect(createPostSchema.safeParse({ title: 'Title', body: '' }).error?.issues[0]?.path).toEqual(['body']);
+  });
+
+  it('drops authorId and id from a request, so a caller can neither pick the author nor the row it writes', () => {
+    expect(createPostSchema.parse({ title: 'New', body: 'Body', authorId: 'other-user', id: 7 })).toEqual({
+      title: 'New',
+      body: 'Body',
+    });
+    expect(updatePostSchema.parse({ title: 'New', authorId: 'other-user', id: 7 })).toEqual({ title: 'New' });
+  });
+
   it('rejects an update with no field, so a PUT always changes something', () => {
     expect(updatePostSchema.safeParse({}).success).toBe(false);
     expect(updatePostSchema.safeParse({ body: 'New body' }).data).toEqual({ body: 'New body' });
@@ -29,5 +41,7 @@ describe('post contracts', () => {
     expect(listPostsQuery.parse({ limit: '100', offset: '0' })).toEqual({ limit: 100, offset: 0 });
     expect(listPostsQuery.parse({})).toEqual({});
     expect(listPostsQuery.safeParse({ limit: '101' }).success).toBe(false);
+    expect(listPostsQuery.safeParse({ limit: '0' }).success).toBe(false);
+    expect(listPostsQuery.safeParse({ offset: '-1' }).success).toBe(false);
   });
 });

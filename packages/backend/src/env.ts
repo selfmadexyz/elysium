@@ -13,7 +13,20 @@ const parseUrl = (value: string) => {
 
 const isHttp = (url: URL) => url.protocol === 'http:' || url.protocol === 'https:';
 
-const httpUrl = z.string().transform((value, context) => {
+const requiredString = () =>
+  z.string({ error: (issue) => (issue.input === undefined ? 'is required' : 'must be text') });
+
+const urlWithProtocol = (protocols: string[], message: string) =>
+  requiredString().superRefine((value, context) => {
+    const url = parseUrl(value);
+    if (!url) {
+      context.addIssue({ code: 'custom', message: 'must be a valid URL (URL-encode the user and password)' });
+    } else if (!protocols.includes(url.protocol)) {
+      context.addIssue({ code: 'custom', message });
+    }
+  });
+
+const httpUrl = requiredString().transform((value, context) => {
   const url = parseUrl(value);
   if (!url) {
     context.addIssue({ code: 'custom', message: 'must be a valid absolute URL' });
@@ -29,33 +42,26 @@ const httpUrl = z.string().transform((value, context) => {
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    DATABASE_URL: z.string().refine((value) => ['postgres:', 'postgresql:'].includes(parseUrl(value)?.protocol ?? ''), {
-      message: 'must use postgres or postgresql',
-    }),
+    DATABASE_URL: urlWithProtocol(['postgres:', 'postgresql:'], 'must use postgres or postgresql'),
     PORT: z
       .string()
+      .trim()
       .regex(/^\d+$/, { message: 'must be a decimal integer' })
       .transform(Number)
       .pipe(z.number().min(1).max(65_535))
       .default(3001),
-    BETTER_AUTH_SECRET: z
-      .string()
+    BETTER_AUTH_SECRET: requiredString()
       .min(32)
       .refine((value) => value !== placeholderSecret, { message: 'must not use the example placeholder' }),
     BETTER_AUTH_URL: httpUrl,
-    GOOGLE_CLIENT_ID: z.string(),
-    GOOGLE_CLIENT_SECRET: z.string(),
+    GOOGLE_CLIENT_ID: requiredString(),
+    GOOGLE_CLIENT_SECRET: requiredString(),
     APP_URL: httpUrl,
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     OTEL_SERVICE_NAME: z.string().default('elysium'),
     EMAIL_TRANSPORT: z.enum(['smtp', 'console']).optional(),
     EMAIL_FROM: z.string().min(3).optional(),
-    SMTP_URL: z
-      .string()
-      .refine((value) => /^smtps?:$/.test(parseUrl(value)?.protocol ?? ''), {
-        message: 'must use smtp:// or smtps://',
-      })
-      .optional(),
+    SMTP_URL: urlWithProtocol(['smtp:', 'smtps:'], 'must use smtp:// or smtps://').optional(),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(),
     OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: z.string().optional(),
     OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
@@ -96,14 +102,15 @@ const envSchema = z
         url.pathname = `${url.pathname.replace(/\/$/, '')}/v1/logs`;
       }
 
+      const headersName = parsed.OTEL_EXPORTER_OTLP_LOGS_HEADERS
+        ? 'OTEL_EXPORTER_OTLP_LOGS_HEADERS'
+        : 'OTEL_EXPORTER_OTLP_HEADERS';
       const headers: Record<string, string> = {};
-      for (const pair of (parsed.OTEL_EXPORTER_OTLP_LOGS_HEADERS ?? parsed.OTEL_EXPORTER_OTLP_HEADERS ?? '').split(
-        ',',
-      )) {
+      for (const pair of (parsed[headersName] ?? '').split(',')) {
         if (!pair.trim()) continue;
         const separator = pair.indexOf('=');
         if (separator < 1) {
-          context.addIssue({ code: 'custom', message: 'OTLP headers must be comma-separated key=value pairs' });
+          context.addIssue({ code: 'custom', path: [headersName], message: 'must be comma-separated key=value pairs' });
           return z.NEVER;
         }
         try {
@@ -111,7 +118,7 @@ const envSchema = z
             pair.slice(separator + 1).trim(),
           );
         } catch {
-          context.addIssue({ code: 'custom', message: 'OTLP header keys and values must be valid URL encoding' });
+          context.addIssue({ code: 'custom', path: [headersName], message: 'must be valid URL encoding' });
           return z.NEVER;
         }
       }
