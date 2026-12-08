@@ -67,6 +67,22 @@ describe('backend app', () => {
       status: 409,
       body: { error: 'Conflict', message: 'Title already taken' },
     });
+    expect(responses.thrownServerStatus).toEqual({
+      status: 500,
+      body: {
+        error: 'Internal Server Error',
+        message: isProduction
+          ? 'Something went wrong'
+          : '{"error":"Service Unavailable","message":"private upstream outage"}',
+      },
+    });
+    expect(responses.codedError).toEqual({
+      status: 500,
+      body: {
+        error: 'Internal Server Error',
+        message: isProduction ? 'Something went wrong' : 'private coded detail',
+      },
+    });
     expect(responses.missingRoute).toEqual({
       status: 404,
       body: { error: 'Not Found', message: 'Route not found' },
@@ -83,7 +99,9 @@ describe('backend app', () => {
     expect(stderr).toContain('private database cause');
     expect(stderr).toContain('error-responses.ts:');
     expect(stderr).not.toContain('validation-secret-sentinel');
-    expect(stderr).not.toContain('Post 1 is not yours');
-    expect(stderr).not.toContain('Title already taken');
+    expect(stderr).toContain('private upstream outage');
+    expect(stderr).toContain('private coded detail');
+    expect(stderr).not.toContain('/test/thrown-status');
+    expect(stderr).not.toContain('/test/not-found');
   });
 });

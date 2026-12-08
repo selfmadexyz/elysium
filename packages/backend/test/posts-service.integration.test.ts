@@ -264,6 +264,6 @@ describeDatabase('posts service PostgreSQL integration', () => {
       .catch((cause: unknown) => cause);
 
     expect(error).toBeInstanceOf(Error);
-    expect(String((error as Error).cause ?? error)).toContain('value too long');
+    expect((error as Error).cause).toMatchObject({ code: '22001' });
   });
 });
