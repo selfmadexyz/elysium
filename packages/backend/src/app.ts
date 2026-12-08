@@ -2,7 +2,7 @@ import { env } from '@backend/env';
 import { logger } from '@backend/lib/logger';
 import { routes } from '@backend/routes';
 import cors from '@elysiajs/cors';
-import { Elysia } from 'elysia';
+import { Elysia, ElysiaCustomStatusResponse } from 'elysia';
 
 const documentation = new Elysia({ name: 'documentation' });
 
@@ -59,9 +59,11 @@ export function createApp() {
       });
     })
     .onError(({ code, error, set, request, route }) => {
+      const isThrownStatus = error instanceof ElysiaCustomStatusResponse;
+      const isThrownClientStatus = isThrownStatus && error.code < 500;
       const errorName = error instanceof Error ? error.name : String(code);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const isThrownClientStatus = typeof code === 'number' && code < 500;
+      const errorMessage =
+        error instanceof Error ? error.message : isThrownStatus ? JSON.stringify(error.response) : 'Unknown error';
       const isClientError = code === 'VALIDATION' || code === 'PARSE' || code === 'NOT_FOUND' || isThrownClientStatus;
 
       if (!isClientError) {
