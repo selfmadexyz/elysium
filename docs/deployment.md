@@ -69,8 +69,8 @@ Treat this ownership rollout as forward-only unless a rollback is reviewed with 
 For local Compose PostgreSQL:
 
 ```bash
-just migration-image
-just run-migration-image
+bun run image:migrate
+bun run image:migrate:run
 ```
 
 The second command starts local PostgreSQL and runs migrations on the Compose network using hostname `postgres`. It targets local `myapp`, does not load production credentials, and accepts `POSTGRES_PORT=<port>` for the published host port.
