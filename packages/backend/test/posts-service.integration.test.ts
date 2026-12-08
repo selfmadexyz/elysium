@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { app } from '@backend/app';
 import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
-import { NotFoundError, ServerError } from '@backend/lib/errors';
 import { auth } from '@backend/modules/auth/auth';
 import { authMiddleware } from '@backend/modules/auth/middleware';
 import { postsService } from '@backend/modules/posts/service';
@@ -61,7 +60,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
     expect(await postsService.list(aliceId, { limit: 21, offset: 40 })).toEqual([]);
   });
 
-  it('enforces the contract limits on pagination, post IDs and post length at the authenticated HTTP boundary, so an out-of-range request answers 400 before any query', async () => {
+  it("enforces the contract limits and hides other authors' posts at the authenticated HTTP boundary, so a bad request answers 400 and a foreign post 404", async () => {
     const email = `posts-http-${testId}@example.com`;
     const credentials = { email, password: 'pagination-test-password-42', name: 'Pagination tester' };
     const request = (path: string, init?: RequestInit) =>
@@ -128,6 +127,16 @@ describeDatabase('posts service PostgreSQL integration', () => {
       const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
       expect(longest.status).toBe(200);
       expect(((await longest.json()) as { body: string }).body).toHaveLength(20_000);
+
+      await seedUsers();
+      const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
+      const postNotFound = { error: 'Not Found', message: 'Post not found' };
+      for (const init of [{}, { method: 'PUT', body: JSON.stringify({ title: 'Stolen' }) }, { method: 'DELETE' }]) {
+        const response = await request(`/posts/${bobPost.id}`, { ...init, headers: { ...headers, Cookie: cookie } });
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual(postNotFound);
+      }
+      expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
     } finally {
       await db.delete(table.user).where(eq(table.user.email, email));
     }
@@ -190,9 +199,9 @@ describeDatabase('posts service PostgreSQL integration', () => {
     await seedUsers();
     const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
 
-    await expect(postsService.get(bobPost.id, aliceId)).rejects.toBeInstanceOf(NotFoundError);
-    await expect(postsService.update(bobPost.id, aliceId, { title: 'Stolen' })).rejects.toBeInstanceOf(NotFoundError);
-    await expect(postsService.delete(bobPost.id, aliceId)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await postsService.get(bobPost.id, aliceId)).toBeUndefined();
+    expect(await postsService.update(bobPost.id, aliceId, { title: 'Stolen' })).toBeUndefined();
+    expect(await postsService.delete(bobPost.id, aliceId)).toBe(false);
     expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
 
     expect(await postsService.update(bobPost.id, bobId, { title: 'Bob updated' })).toMatchObject({
@@ -200,8 +209,8 @@ describeDatabase('posts service PostgreSQL integration', () => {
       authorId: bobId,
       title: 'Bob updated',
     });
-    await postsService.delete(bobPost.id, bobId);
-    await expect(postsService.get(bobPost.id, bobId)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await postsService.delete(bobPost.id, bobId)).toBe(true);
+    expect(await postsService.get(bobPost.id, bobId)).toBeUndefined();
   });
 
   it('propagates unexpected database errors without wrapping them', async () => {
@@ -211,6 +220,6 @@ describeDatabase('posts service PostgreSQL integration', () => {
       .catch((cause: unknown) => cause);
 
     expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(ServerError);
+    expect(String((error as Error).cause ?? error)).toContain('value too long');
   });
 });

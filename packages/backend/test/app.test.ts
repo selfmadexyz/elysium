@@ -52,22 +52,16 @@ describe('backend app', () => {
       expect(responses.documentation.paths).toContain('/api/posts/');
       expect(responses.documentation.createPostBodyMaxLength).toBe(20_000);
     }
-    for (const [name, status, error] of [
-      ['unexpected', 500, 'Internal Server Error'],
-      ['internal', 500, 'InternalServerError'],
-      ['unavailable', 503, 'ServerError'],
-    ] as const) {
-      expect(responses[name]).toEqual({
-        status,
-        body: {
-          error: isProduction ? 'Internal Server Error' : error,
-          message: isProduction ? 'Something went wrong' : `private ${name} detail`,
-        },
-      });
-    }
+    expect(responses.unexpected).toEqual({
+      status: 500,
+      body: {
+        error: 'Internal Server Error',
+        message: isProduction ? 'Something went wrong' : 'private unexpected detail',
+      },
+    });
     expect(responses.notFound).toEqual({
       status: 404,
-      body: { error: 'NotFoundError', message: 'Post with id 1 not found' },
+      body: { error: 'Not Found', message: 'Post 1 is not yours' },
     });
     expect(responses.missingRoute).toEqual({
       status: 404,
@@ -81,10 +75,10 @@ describe('backend app', () => {
     expect(responses.validation.body.error).toBe('Validation Error');
     expect(responses.validation.body.message).toBe('Title must be text');
     expect('details' in responses.validation.body).toBe(!isProduction);
-    expect(stderr).toContain('private internal detail');
+    expect(stderr).toContain('private unexpected detail');
     expect(stderr).toContain('private database cause');
     expect(stderr).toContain('error-responses.ts:');
     expect(stderr).not.toContain('validation-secret-sentinel');
-    expect(stderr).not.toContain('Post with id 1 not found');
+    expect(stderr).not.toContain('Post 1 is not yours');
   });
 });

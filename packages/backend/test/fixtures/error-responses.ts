@@ -1,6 +1,5 @@
 import { createApp } from '@backend/app';
 import { db } from '@backend/lib/db';
-import { InternalServerError, NotFoundError, ServerError } from '@backend/lib/errors';
 import { z } from 'zod';
 
 const cause = new Error('private database cause');
@@ -8,21 +7,11 @@ const app = createApp()
   .get('/test/unexpected', async () => {
     throw new Error('private unexpected detail', { cause });
   })
-  .get('/test/internal', () => {
-    throw new InternalServerError('private internal detail', cause);
-  })
-  .get('/test/unavailable', () => {
-    throw new ServerError(503, 'private unavailable detail', cause);
-  })
-  .get('/test/not-found', () => {
-    throw new NotFoundError('Post with id 1 not found');
-  })
+  .get('/test/not-found', ({ status }) => status(404, { error: 'Not Found', message: 'Post 1 is not yours' }))
   .post('/test/body', ({ body }) => body, { body: z.object({ title: z.string('Title must be text') }) });
 
 const requests = {
   unexpected: new Request('http://localhost/test/unexpected'),
-  internal: new Request('http://localhost/test/internal'),
-  unavailable: new Request('http://localhost/test/unavailable'),
   notFound: new Request('http://localhost/test/not-found'),
   missingRoute: new Request('http://localhost/test/missing'),
   validation: new Request('http://localhost/test/body', {

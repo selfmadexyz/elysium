@@ -1,13 +1,4 @@
 import { env } from '@backend/env';
-import {
-  BadRequestError,
-  ConflictError,
-  ForbiddenError,
-  InternalServerError,
-  NotFoundError,
-  ServerError,
-  UnauthorizedError,
-} from '@backend/lib/errors';
 import { logger } from '@backend/lib/logger';
 import { routes } from '@backend/routes';
 import cors from '@elysiajs/cors';
@@ -67,23 +58,10 @@ export function createApp() {
         ...(startedAt !== undefined && { 'http.server.duration_ms': Math.round(performance.now() - startedAt) }),
       });
     })
-    .error({
-      ServerError,
-      BadRequestError,
-      UnauthorizedError,
-      ForbiddenError,
-      NotFoundError,
-      ConflictError,
-      InternalServerError,
-    })
     .onError(({ code, error, set, request, route }) => {
       const errorName = error instanceof Error ? error.name : String(code);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const isClientError =
-        code === 'VALIDATION' ||
-        code === 'PARSE' ||
-        code === 'NOT_FOUND' ||
-        (error instanceof ServerError && error.status < 500);
+      const isClientError = code === 'VALIDATION' || code === 'PARSE' || code === 'NOT_FOUND';
 
       if (!isClientError) {
         logger.error(`${errorName}: ${errorMessage}`, error, {
@@ -91,20 +69,6 @@ export function createApp() {
           'http.request.method': request.method,
           'http.route': route,
         });
-      }
-
-      if (error instanceof ServerError) {
-        set.status = error.status;
-        if (env.NODE_ENV === 'production' && error.status >= 500) {
-          return {
-            error: 'Internal Server Error',
-            message: 'Something went wrong',
-          };
-        }
-        return {
-          error: error.name,
-          message: error.message,
-        };
       }
 
       if (code === 'VALIDATION') {

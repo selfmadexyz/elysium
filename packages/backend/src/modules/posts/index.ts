@@ -6,6 +6,8 @@ import { postSchema } from '@elysium/contracts/posts';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
 
+const postNotFound = { error: 'Not Found', message: 'Post not found' };
+
 export const posts = new Elysia({
   name: 'posts',
   prefix: '/posts',
@@ -36,8 +38,8 @@ export const posts = new Elysia({
   )
   .get(
     '/:id',
-    async ({ params, user }) => {
-      return await postsService.get(params.id, user.id);
+    async ({ params, user, status }) => {
+      return (await postsService.get(params.id, user.id)) ?? status(404, postNotFound);
     },
     {
       auth: true,
@@ -75,8 +77,8 @@ export const posts = new Elysia({
   )
   .put(
     '/:id',
-    async ({ params, body, user }) => {
-      return await postsService.update(params.id, user.id, body);
+    async ({ params, body, user, status }) => {
+      return (await postsService.update(params.id, user.id, body)) ?? status(404, postNotFound);
     },
     {
       auth: true,
@@ -96,8 +98,8 @@ export const posts = new Elysia({
   )
   .delete(
     '/:id',
-    async ({ params, user }) => {
-      await postsService.delete(params.id, user.id);
+    async ({ params, user, status }) => {
+      if (!(await postsService.delete(params.id, user.id))) return status(404, postNotFound);
       return { success: true };
     },
     {
