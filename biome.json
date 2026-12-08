@@ -53,12 +53,7 @@
     "useIgnoreFile": true
   },
   "tailwind": {
-    "attributes": ["class", "className"],
-    "mergeFunctions": ["cn"]
-  },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
-    }
+    "mergeFunctions": ["cn"],
+    "stylesheet": "./packages/web/src/styles.css"
   }
 }

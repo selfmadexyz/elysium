@@ -10,7 +10,7 @@ export const AppLayout = () => {
     <div className="min-h-svh">
       <header className="border-b">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4">
-          <Link to="/" className="focus-visible:outline-ring rounded-sm font-semibold focus-visible:outline-2">
+          <Link to="/" className="rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
             Elysium
           </Link>
           <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-4 text-sm">
@@ -18,21 +18,21 @@ export const AppLayout = () => {
               to="/"
               activeOptions={{ exact: true }}
               activeProps={{ 'aria-current': 'page', className: 'font-semibold' }}
-              className="focus-visible:outline-ring rounded-sm hover:underline focus-visible:outline-2"
+              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               Home
             </Link>
             <Link
               to="/posts"
               activeProps={{ 'aria-current': 'page', className: 'font-semibold' }}
-              className="focus-visible:outline-ring rounded-sm hover:underline focus-visible:outline-2"
+              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               Posts
             </Link>
             <Link
               to="/account"
               activeProps={{ 'aria-current': 'page', className: 'font-semibold' }}
-              className="focus-visible:outline-ring rounded-sm hover:underline focus-visible:outline-2"
+              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               Account
             </Link>
@@ -40,7 +40,7 @@ export const AppLayout = () => {
           <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-3">
             <div className="min-w-0 text-sm">
               <p className="font-medium break-all">{session.user.name}</p>
-              <p className="text-muted-foreground break-all">{session.user.email}</p>
+              <p className="break-all text-muted-foreground">{session.user.email}</p>
             </div>
             <Button
               variant="outline"

@@ -36,15 +36,15 @@ const features = [
 
 function GetStarted() {
   return (
-    <main className="bg-background min-h-screen">
-      <section className="border-border bg-card/50 border-b py-20">
+    <main className="min-h-screen bg-background">
+      <section className="border-b border-border bg-card/50 py-20">
         <div className="container">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-primary mb-3 text-sm font-medium">Elysium setup guide</p>
+            <p className="mb-3 text-sm font-medium text-primary">Elysium setup guide</p>
             <h1 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Ship the first feature, not the setup
             </h1>
-            <p className="text-muted-foreground mx-auto mb-8 max-w-2xl text-lg">
+            <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
               A focused Bun starter with a typed API, authentication, and PostgreSQL. Choose static pages, client
               rendering, or server rendering for each part of your product.
             </p>
@@ -52,7 +52,7 @@ function GetStarted() {
               href="https://github.com/selfmadexyz/elysium"
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <HugeiconsIcon icon={GitBranch} className="size-4" />
               View source
@@ -69,11 +69,11 @@ function GetStarted() {
             </h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {stack.map(({ icon, label, detail }) => (
-                <div key={label} className="border-border bg-card flex items-center gap-3 rounded-lg border p-4">
-                  <HugeiconsIcon icon={icon} className="text-primary size-7 shrink-0" />
+                <div key={label} className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
+                  <HugeiconsIcon icon={icon} className="size-7 shrink-0 text-primary" />
                   <div>
                     <div className="text-sm font-medium">{label}</div>
-                    <div className="text-muted-foreground text-xs">{detail}</div>
+                    <div className="text-xs text-muted-foreground">{detail}</div>
                   </div>
                 </div>
               ))}
@@ -84,7 +84,7 @@ function GetStarted() {
             <h2 id="quick-start-title" className="mb-2 text-2xl font-semibold">
               Local setup
             </h2>
-            <p className="text-muted-foreground mb-6">
+            <p className="mb-6 text-muted-foreground">
               You need Bun 1.4 or newer and Docker. Just is optional, but gives you the shortest workflow.
             </p>
             <div className="space-y-8">
@@ -95,7 +95,7 @@ function GetStarted() {
 cp packages/backend/.env.example packages/backend/.env
 cp packages/web/.env.example packages/web/.env`}
                 </CodeBlock>
-                <p className="text-muted-foreground mt-3 text-sm">
+                <p className="mt-3 text-sm text-muted-foreground">
                   Replace the generated auth secret and add Google credentials only if you want OAuth locally.
                 </p>
               </div>
@@ -103,7 +103,7 @@ cp packages/web/.env.example packages/web/.env`}
               <div>
                 <h3 className="mb-3 font-medium">2. Start the complete application</h3>
                 <CodeBlock language="bash">just dev</CodeBlock>
-                <p className="text-muted-foreground mt-3 text-sm">
+                <p className="mt-3 text-sm text-muted-foreground">
                   This starts PostgreSQL, applies migrations, and serves the app at http://localhost:3000. The API is
                   available under /api on the same origin.
                 </p>
@@ -112,7 +112,7 @@ cp packages/web/.env.example packages/web/.env`}
               <div>
                 <h3 className="mb-3 font-medium">3. Run the quality gate</h3>
                 <CodeBlock language="bash">just check</CodeBlock>
-                <p className="text-muted-foreground mt-3 text-sm">
+                <p className="mt-3 text-sm text-muted-foreground">
                   The same lint, typecheck, tests, and production build run in CI.
                 </p>
               </div>
@@ -125,8 +125,8 @@ cp packages/web/.env.example packages/web/.env`}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {features.map((feature) => (
-                <div key={feature} className="border-border bg-card flex items-start gap-3 rounded-lg border p-4">
-                  <HugeiconsIcon icon={CheckCircle} className="text-primary mt-0.5 size-5 shrink-0" />
+                <div key={feature} className="flex items-start gap-3 rounded-lg border border-border bg-card p-4">
+                  <HugeiconsIcon icon={CheckCircle} className="mt-0.5 size-5 shrink-0 text-primary" />
                   <span className="text-sm">{feature}</span>
                 </div>
               ))}
