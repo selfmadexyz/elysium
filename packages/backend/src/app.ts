@@ -61,7 +61,8 @@ export function createApp() {
     .onError(({ code, error, set, request, route }) => {
       const errorName = error instanceof Error ? error.name : String(code);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const isClientError = code === 'VALIDATION' || code === 'PARSE' || code === 'NOT_FOUND';
+      const isThrownClientStatus = typeof code === 'number' && code < 500;
+      const isClientError = code === 'VALIDATION' || code === 'PARSE' || code === 'NOT_FOUND' || isThrownClientStatus;
 
       if (!isClientError) {
         logger.error(`${errorName}: ${errorMessage}`, error, {
@@ -70,6 +71,8 @@ export function createApp() {
           'http.route': route,
         });
       }
+
+      if (isThrownClientStatus) return;
 
       if (code === 'VALIDATION') {
         set.status = 400;

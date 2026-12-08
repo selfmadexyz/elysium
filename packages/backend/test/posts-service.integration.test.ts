@@ -126,7 +126,24 @@ describeDatabase('posts service PostgreSQL integration', () => {
       expect(await tooLong.json()).toMatchObject({ error: 'Validation Error' });
       const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
       expect(longest.status).toBe(200);
-      expect(((await longest.json()) as { body: string }).body).toHaveLength(20_000);
+      const longestPost = (await longest.json()) as { id: number; body: string };
+      expect(longestPost.body).toHaveLength(20_000);
+
+      const ownPath = `/posts/${longestPost.id}`;
+      const ownHeaders = { ...headers, Cookie: cookie };
+      const ownRead = await request(ownPath, { headers: ownHeaders });
+      expect(ownRead.status).toBe(200);
+      expect(await ownRead.json()).toMatchObject({ id: longestPost.id, title: 'Longest' });
+      const ownUpdate = await request(ownPath, {
+        method: 'PUT',
+        headers: ownHeaders,
+        body: JSON.stringify({ title: 'Renamed' }),
+      });
+      expect(ownUpdate.status).toBe(200);
+      expect(await ownUpdate.json()).toMatchObject({ id: longestPost.id, title: 'Renamed' });
+      const ownDelete = await request(ownPath, { method: 'DELETE', headers: ownHeaders });
+      expect(ownDelete.status).toBe(200);
+      expect(await ownDelete.json()).toEqual({ success: true });
 
       await seedUsers();
       const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });

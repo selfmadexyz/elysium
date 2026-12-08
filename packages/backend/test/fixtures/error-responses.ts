@@ -8,11 +8,15 @@ const app = createApp()
     throw new Error('private unexpected detail', { cause });
   })
   .get('/test/not-found', ({ status }) => status(404, { error: 'Not Found', message: 'Post 1 is not yours' }))
+  .get('/test/thrown-status', ({ status }) => {
+    throw status(409, { error: 'Conflict', message: 'Title already taken' });
+  })
   .post('/test/body', ({ body }) => body, { body: z.object({ title: z.string('Title must be text') }) });
 
 const requests = {
   unexpected: new Request('http://localhost/test/unexpected'),
   notFound: new Request('http://localhost/test/not-found'),
+  thrownStatus: new Request('http://localhost/test/thrown-status'),
   missingRoute: new Request('http://localhost/test/missing'),
   validation: new Request('http://localhost/test/body', {
     method: 'POST',

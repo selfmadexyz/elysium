@@ -63,6 +63,10 @@ describe('backend app', () => {
       status: 404,
       body: { error: 'Not Found', message: 'Post 1 is not yours' },
     });
+    expect(responses.thrownStatus).toEqual({
+      status: 409,
+      body: { error: 'Conflict', message: 'Title already taken' },
+    });
     expect(responses.missingRoute).toEqual({
       status: 404,
       body: { error: 'Not Found', message: 'Route not found' },
@@ -80,5 +84,6 @@ describe('backend app', () => {
     expect(stderr).toContain('error-responses.ts:');
     expect(stderr).not.toContain('validation-secret-sentinel');
     expect(stderr).not.toContain('Post 1 is not yours');
+    expect(stderr).not.toContain('Title already taken');
   });
 });
