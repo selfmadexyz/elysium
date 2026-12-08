@@ -13,8 +13,7 @@ const parseUrl = (value: string) => {
 
 const isHttp = (url: URL) => url.protocol === 'http:' || url.protocol === 'https:';
 
-const requiredString = () =>
-  z.string({ error: (issue) => (issue.input === undefined ? 'is required' : 'must be text') });
+const requiredString = () => z.string({ error: (issue) => (issue.input === undefined ? 'is required' : undefined) });
 
 const urlWithProtocol = (protocols: string[], message: string) =>
   requiredString().superRefine((value, context) => {
@@ -109,7 +108,7 @@ const envSchema = z
       for (const pair of (parsed[headersName] ?? '').split(',')) {
         if (!pair.trim()) continue;
         const separator = pair.indexOf('=');
-        if (separator < 1) {
+        if (separator < 0 || !pair.slice(0, separator).trim()) {
           context.addIssue({ code: 'custom', path: [headersName], message: 'must be comma-separated key=value pairs' });
           return z.NEVER;
         }

@@ -90,6 +90,23 @@ describe('parseEnv', () => {
         OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer%E0%A4%A',
       }),
     ).toThrow('OTEL_EXPORTER_OTLP_HEADERS must be valid URL encoding');
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        OTEL_EXPORTER_OTLP_ENDPOINT: 'https://c.example.com',
+        OTEL_EXPORTER_OTLP_HEADERS: ' =token',
+      }),
+    ).toThrow('OTEL_EXPORTER_OTLP_HEADERS must be comma-separated key=value pairs');
+    expect(() => parseEnv({ ...validEnv, OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: 'nope' })).toThrow(
+      'OTEL_EXPORTER_OTLP_LOGS_ENDPOINT must be a valid absolute URL',
+    );
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        OTEL_EXPORTER_OTLP_ENDPOINT: 'https://c.example.com',
+        OTEL_EXPORTER_OTLP_LOGS_HEADERS: 'token',
+      }),
+    ).toThrow('OTEL_EXPORTER_OTLP_LOGS_HEADERS must be comma-separated key=value pairs');
   });
 
   it('logs emails locally outside production by default', () => {
@@ -147,10 +164,12 @@ describe('parseEnv', () => {
   });
 
   it('requires a secret of at least 32 characters, so session signatures cannot be brute-forced', () => {
-    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(31) })).toThrow(
+    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'abcdefghijklmnopqrstuvwxyz01234' })).toThrow(
       'BETTER_AUTH_SECRET must be at least 32 characters',
     );
-    expect(parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(32) }).BETTER_AUTH_SECRET).toBe('a'.repeat(32));
+    expect(parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'abcdefghijklmnopqrstuvwxyz012345' }).BETTER_AUTH_SECRET).toBe(
+      'abcdefghijklmnopqrstuvwxyz012345',
+    );
   });
 
   it('accepts only a TCP port, so the server never binds to a value the OS rejects', () => {
@@ -208,21 +227,22 @@ describe('parseEnv', () => {
   });
 
   it('requires the database, auth and OAuth variables, so the server never starts without them', () => {
-    for (const name of [
-      'DATABASE_URL',
-      'BETTER_AUTH_SECRET',
-      'BETTER_AUTH_URL',
-      'GOOGLE_CLIENT_ID',
-      'GOOGLE_CLIENT_SECRET',
-      'APP_URL',
-    ]) {
-      expect(() => parseEnv({ ...validEnv, [name]: undefined })).toThrow(`${name} is required`);
-    }
+    expect(() => parseEnv({ ...validEnv, DATABASE_URL: undefined })).toThrow('DATABASE_URL is required');
+    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_SECRET: undefined })).toThrow('BETTER_AUTH_SECRET is required');
+    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_URL: undefined })).toThrow('BETTER_AUTH_URL is required');
+    expect(() => parseEnv({ ...validEnv, GOOGLE_CLIENT_ID: undefined })).toThrow('GOOGLE_CLIENT_ID is required');
+    expect(() => parseEnv({ ...validEnv, GOOGLE_CLIENT_SECRET: undefined })).toThrow(
+      'GOOGLE_CLIENT_SECRET is required',
+    );
+    expect(() => parseEnv({ ...validEnv, APP_URL: undefined })).toThrow('APP_URL is required');
   });
 
   it('rejects an origin without a scheme or that is not a URL, so CORS never receives the string "null"', () => {
     expect(() => parseEnv({ ...validEnv, APP_URL: 'localhost:3000' })).toThrow('APP_URL must use http or https');
     expect(() => parseEnv({ ...validEnv, APP_URL: 'nope' })).toThrow('APP_URL must be a valid absolute URL');
+    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_URL: 'localhost:3001' })).toThrow(
+      'BETTER_AUTH_URL must use http or https',
+    );
   });
 
   it('allows plain http on any host outside production, so a LAN or compose hostname can be used in development', () => {
@@ -273,6 +293,14 @@ describe('parseEnv', () => {
 
   it('accepts only smtp or console as EMAIL_TRANSPORT, so a typo does not silently drop verification emails', () => {
     expect(() => parseEnv({ ...validEnv, EMAIL_TRANSPORT: 'sendgrid' })).toThrow('EMAIL_TRANSPORT');
+    expect(
+      parseEnv({ ...validEnv, EMAIL_TRANSPORT: 'smtp', SMTP_URL: 'smtp://localhost:1025', EMAIL_FROM: 'a@b' })
+        .EMAIL_TRANSPORT,
+    ).toBe('smtp');
+  });
+
+  it('requires SMTP settings whenever smtp is chosen, so development never falls back to the console silently', () => {
+    expect(() => parseEnv({ ...validEnv, EMAIL_TRANSPORT: 'smtp' })).toThrow('SMTP_URL and EMAIL_FROM are required');
   });
 
   it('rejects an EMAIL_FROM shorter than 3 characters, so mail is never sent from an empty-looking sender', () => {
@@ -280,7 +308,7 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...validEnv, EMAIL_FROM: 'a@b' }).EMAIL_FROM).toBe('a@b');
   });
 
-  it('reports every invalid variable at once, so a broken deploy is fixed in one round', () => {
+  it('reports every malformed variable at once, so a broken deploy is not fixed one variable per boot', () => {
     expect(() => parseEnv({ ...validEnv, DATABASE_URL: undefined, PORT: '0', LOG_LEVEL: 'verbose' })).toThrow(
       /DATABASE_URL is required; PORT .+; LOG_LEVEL /,
     );
