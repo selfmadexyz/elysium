@@ -156,10 +156,13 @@ describeDatabase('posts service PostgreSQL integration', () => {
       const ownDelete = await request(ownPath, { method: 'DELETE', headers: ownHeaders });
       expect(ownDelete.status).toBe(200);
       expect(await ownDelete.json()).toEqual({ success: true });
+      const postNotFound = { error: 'Not Found', message: 'Post not found' };
+      const deletedRead = await request(ownPath, { headers: ownHeaders });
+      expect(deletedRead.status).toBe(404);
+      expect(await deletedRead.json()).toEqual(postNotFound);
 
       await seedUsers();
       const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
-      const postNotFound = { error: 'Not Found', message: 'Post not found' };
       for (const init of [{}, { method: 'PUT', body: JSON.stringify({ title: 'Stolen' }) }, { method: 'DELETE' }]) {
         const response = await request(`/posts/${bobPost.id}`, { ...init, headers: { ...headers, Cookie: cookie } });
         expect(response.status).toBe(404);
