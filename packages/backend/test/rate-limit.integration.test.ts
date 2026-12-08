@@ -9,9 +9,9 @@ const describeDatabase = runDatabaseTests ? describe : describe.skip;
 const ip = `192.0.2.${Math.floor(Math.random() * 250) + 1}`;
 const testId = crypto.randomUUID();
 const staleKey = `rate-limit-test-stale-${testId}`;
-const recentKey = `rate-limit-test-recent-${testId}`;
+const insideWindowKey = `rate-limit-test-inside-window-${testId}`;
 const longestWindowMs = 60_000;
-const clientIp = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+const sessionClientIp = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
 
 const requestReset = (clientIp: string) =>
   app.handle(
@@ -26,8 +26,8 @@ describeDatabase('auth rate limiting', () => {
   afterAll(async () => {
     await db.delete(table.rateLimit).where(like(table.rateLimit.key, `${ip}%`));
     await db.delete(table.rateLimit).where(like(table.rateLimit.key, '192.0.2.252%'));
-    await db.delete(table.rateLimit).where(inArray(table.rateLimit.key, [staleKey, recentKey]));
-    await db.delete(table.rateLimit).where(like(table.rateLimit.key, `${clientIp}|%`));
+    await db.delete(table.rateLimit).where(inArray(table.rateLimit.key, [staleKey, insideWindowKey]));
+    await db.delete(table.rateLimit).where(like(table.rateLimit.key, `${sessionClientIp}|%`));
   });
 
   it('stores counters in PostgreSQL and limits password reset requests per client', async () => {
@@ -50,7 +50,7 @@ describeDatabase('auth rate limiting', () => {
   const getSession = () =>
     app.handle(
       new Request('http://localhost:3001/api/auth/get-session', {
-        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': clientIp },
+        headers: { Origin: 'http://localhost:3000', 'X-Forwarded-For': sessionClientIp },
       }),
     );
   const storedKeys = async () =>
@@ -58,30 +58,27 @@ describeDatabase('auth rate limiting', () => {
       await db
         .select()
         .from(table.rateLimit)
-        .where(inArray(table.rateLimit.key, [staleKey, recentKey]))
+        .where(inArray(table.rateLimit.key, [staleKey, insideWindowKey]))
     ).map((row) => row.key);
 
-  it('deletes rows idle for longer than the longest window when a client returns, so the table does not grow without a scheduled job', async () => {
-    const clientKey = `${clientIp}|/get-session`;
+  it('deletes rows idle for longer than the longest window (60 s) when a client returns after its window, so the table does not grow without a scheduled job', async () => {
+    const clientKey = `${sessionClientIp}|/get-session`;
     expect((await getSession()).status).toBe(200);
     expect(await db.select().from(table.rateLimit).where(eq(table.rateLimit.key, clientKey))).toHaveLength(1);
 
     const now = Date.now();
     await db.insert(table.rateLimit).values([
-      { id: staleKey, key: staleKey, count: 1, lastRequest: now - 24 * 60 * 60 * 1000 },
-      { id: recentKey, key: recentKey, count: 1, lastRequest: now },
+      { id: staleKey, key: staleKey, count: 1, lastRequest: now - longestWindowMs - 5_000 },
+      { id: insideWindowKey, key: insideWindowKey, count: 1, lastRequest: now - longestWindowMs + 5_000 },
     ]);
     await db
       .update(table.rateLimit)
       .set({ lastRequest: now - longestWindowMs - 5_000 })
       .where(eq(table.rateLimit.key, clientKey));
-    expect(await storedKeys()).toEqual(expect.arrayContaining([staleKey, recentKey]));
+    expect(await storedKeys()).toEqual(expect.arrayContaining([staleKey, insideWindowKey]));
 
     expect((await getSession()).status).toBe(200);
-    for (let attempt = 0; attempt < 50 && (await storedKeys()).includes(staleKey); attempt++) {
-      await Bun.sleep(20);
-    }
 
-    expect(await storedKeys()).toEqual([recentKey]);
+    expect(await storedKeys()).toEqual([insideWindowKey]);
   });
 });

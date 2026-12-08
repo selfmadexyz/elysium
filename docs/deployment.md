@@ -89,7 +89,7 @@ The web runtime image also carries the migrations: `bun /app/migrate/migrate.mjs
 
 The client IP comes from `X-Forwarded-For`. Deploy behind a proxy that overwrites that header, or set `advanced.ipAddress.ipAddressHeaders`/`trustedProxies` in `packages/backend/src/modules/auth/auth.ts` for your platform; otherwise clients can spoof it to bypass limits. To roll back, deploy code using `storage: 'memory'` first, then drop the table.
 
-No cleanup job is needed: when a client's window has expired, Better Auth deletes every row idle for longer than the longest configured window (60 s), so the table stays bounded by recent traffic. `packages/backend/test/rate-limit.integration.test.ts` fails if a Better Auth upgrade drops that pruning.
+No cleanup job is needed: when a client calls a rate-limited `/api/auth/*` route again after its window has expired, Better Auth deletes every row idle for longer than the longest window in `rateLimit` (60 s). Server-side session reads (`auth.api.getSession`) skip the rate limiter and never prune. Rows from first-time clients only go away at the next such request, and the delete scans `last_request` without an index. `packages/backend/test/rate-limit.integration.test.ts` fails if a Better Auth upgrade drops that pruning or widens its cutoff.
 
 ## HTTP and caching
 
