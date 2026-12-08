@@ -85,7 +85,7 @@ function Posts() {
         <Button variant="outline" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
           Previous page
         </Button>
-        <span aria-live="polite" className="text-muted-foreground text-sm">
+        <span aria-live="polite" className="text-sm text-muted-foreground">
           Page {page + 1}
         </span>
         <Button variant="outline" disabled={!data?.hasNextPage} onClick={() => setPage((value) => value + 1)}>
