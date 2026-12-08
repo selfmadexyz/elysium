@@ -79,7 +79,7 @@ describe('parseEnv', () => {
         OTEL_EXPORTER_OTLP_ENDPOINT: 'https://c.example.com',
         OTEL_EXPORTER_OTLP_HEADERS: 'token',
       }),
-    ).toThrow('OTLP headers must be comma-separated key=value pairs');
+    ).toThrow('OTEL_EXPORTER_OTLP_HEADERS must be comma-separated key=value pairs');
     expect(() => parseEnv({ ...validEnv, OTEL_EXPORTER_OTLP_ENDPOINT: 'not a url' })).toThrow(
       'OTEL_EXPORTER_OTLP_ENDPOINT must be a valid absolute URL',
     );
@@ -89,7 +89,7 @@ describe('parseEnv', () => {
         OTEL_EXPORTER_OTLP_ENDPOINT: 'https://c.example.com',
         OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer%E0%A4%A',
       }),
-    ).toThrow('OTLP header keys and values must be valid URL encoding');
+    ).toThrow('OTEL_EXPORTER_OTLP_HEADERS must be valid URL encoding');
   });
 
   it('logs emails locally outside production by default', () => {
@@ -105,6 +105,12 @@ describe('parseEnv', () => {
     };
 
     expect(() => parseEnv(production)).toThrow('SMTP_URL and EMAIL_FROM are required');
+    expect(() => parseEnv({ ...production, SMTP_URL: 'smtps://user:pass@smtp.example.com:465' })).toThrow(
+      'SMTP_URL and EMAIL_FROM are required',
+    );
+    expect(() => parseEnv({ ...production, EMAIL_FROM: 'App <a@example.com>' })).toThrow(
+      'SMTP_URL and EMAIL_FROM are required',
+    );
     expect(
       parseEnv({ ...production, SMTP_URL: 'smtps://user:pass@smtp.example.com:465', EMAIL_FROM: 'App <a@example.com>' })
         .EMAIL_TRANSPORT,
@@ -117,7 +123,7 @@ describe('parseEnv', () => {
       'SMTP_URL must use smtp:// or smtps://',
     );
     expect(() => parseEnv({ ...validEnv, SMTP_URL: 'smtp://user:pass@[smtp.example.com' })).toThrow(
-      'SMTP_URL must use smtp:// or smtps://',
+      'SMTP_URL must be a valid URL',
     );
     expect(parseEnv({ ...validEnv, SMTP_URL: 'smtp://user:pass@localhost:1025' }).SMTP_URL).toBe(
       'smtp://user:pass@localhost:1025',
@@ -208,7 +214,41 @@ describe('parseEnv', () => {
       'GOOGLE_CLIENT_SECRET',
       'APP_URL',
     ]) {
-      expect(() => parseEnv({ ...validEnv, [name]: undefined })).toThrow(name);
+      expect(() => parseEnv({ ...validEnv, [name]: undefined })).toThrow(`${name} is required`);
     }
+  });
+
+  it('rejects an origin without a scheme or that is not a URL, so CORS never receives the string "null"', () => {
+    expect(() => parseEnv({ ...validEnv, APP_URL: 'localhost:3000' })).toThrow('APP_URL must use http or https');
+    expect(() => parseEnv({ ...validEnv, APP_URL: 'nope' })).toThrow('APP_URL must be a valid absolute URL');
+  });
+
+  it('allows plain http on any host outside production, so a LAN or compose hostname can be used in development', () => {
+    expect(parseEnv({ ...validEnv, APP_URL: 'http://app.internal:3000/' }).APP_URL).toBe('http://app.internal:3000');
+  });
+
+  it('defaults NODE_ENV to development, so a missing value never enables production-only rules', () => {
+    expect(parseEnv({ ...validEnv, NODE_ENV: undefined }).NODE_ENV).toBe('development');
+  });
+
+  it('uses the logs-specific OTLP headers before the generic ones, so the logs backend gets its own token', () => {
+    const parsed = parseEnv({
+      ...validEnv,
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'https://collector.example.com',
+      OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=generic',
+      OTEL_EXPORTER_OTLP_LOGS_HEADERS: 'Authorization=logs',
+    });
+
+    expect(parsed.OTLP_LOGS?.headers).toEqual({ Authorization: 'logs' });
+  });
+
+  it('tells a malformed URL apart from a wrong scheme, so an unencoded password is not reported as a bad protocol', () => {
+    expect(() => parseEnv({ ...validEnv, DATABASE_URL: 'postgres://app:p#ss@db:5432/app' })).toThrow(
+      'DATABASE_URL must be a valid URL',
+    );
+  });
+
+  it('reads a port padded with whitespace, as an env file line can carry a trailing space', () => {
+    expect(parseEnv({ ...validEnv, PORT: '3000 ' }).PORT).toBe(3000);
   });
 });
