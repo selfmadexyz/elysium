@@ -61,7 +61,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
     expect(await postsService.list(aliceId, { limit: 21, offset: 40 })).toEqual([]);
   });
 
-  it('enforces the contract limits on pagination, post IDs and post length at the authenticated HTTP boundary', async () => {
+  it('enforces the contract limits on pagination, post IDs and post length at the authenticated HTTP boundary, so an out-of-range request answers 400 before any query', async () => {
     const email = `posts-http-${testId}@example.com`;
     const credentials = { email, password: 'pagination-test-password-42', name: 'Pagination tester' };
     const request = (path: string, init?: RequestInit) =>
@@ -109,6 +109,12 @@ describeDatabase('posts service PostgreSQL integration', () => {
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({ error: 'Validation Error' });
       }
+      const invalidId = await request('/posts/0', { headers: { Cookie: cookie } });
+      expect(await invalidId.json()).toEqual({
+        error: 'Validation Error',
+        message: 'Invalid post ID',
+        details: expect.any(Array),
+      });
 
       const createPost = (body: unknown) =>
         request('/posts/', {

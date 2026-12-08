@@ -79,6 +79,7 @@ describe('backend app', () => {
     });
     expect(responses.validation.status).toBe(400);
     expect(responses.validation.body.error).toBe('Validation Error');
+    expect(responses.validation.body.message).toBe('Title must be text');
     expect('details' in responses.validation.body).toBe(!isProduction);
     expect(stderr).toContain('private internal detail');
     expect(stderr).toContain('private database cause');

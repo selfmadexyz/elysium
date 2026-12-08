@@ -111,7 +111,7 @@ export function createApp() {
         set.status = 400;
         return {
           error: 'Validation Error',
-          message: error.message || 'Invalid request data',
+          message: typeof error.customError === 'string' ? error.customError : 'Invalid request data',
           ...(env.NODE_ENV !== 'production' && {
             details: error.all,
           }),

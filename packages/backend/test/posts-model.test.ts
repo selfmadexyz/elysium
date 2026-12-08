@@ -23,7 +23,7 @@ describe('post contracts', () => {
     expect(updatePostSchema.safeParse({ body: 'New body' }).data).toEqual({ body: 'New body' });
   });
 
-  it('reads post IDs and pagination from strings as Postgres integers', () => {
+  it('reads post IDs and pagination from strings as Postgres integers, so an out-of-range ID never reaches a query', () => {
     expect(postIdParams.parse({ id: '42' })).toEqual({ id: 42 });
     expect(postIdParams.safeParse({ id: '2147483648' }).success).toBe(false);
     expect(listPostsQuery.parse({ limit: '100', offset: '0' })).toEqual({ limit: 100, offset: 0 });

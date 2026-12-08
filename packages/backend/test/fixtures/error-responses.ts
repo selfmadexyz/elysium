@@ -17,7 +17,7 @@ const app = createApp()
   .get('/test/not-found', () => {
     throw new NotFoundError('Post with id 1 not found');
   })
-  .post('/test/body', ({ body }) => body, { body: z.object({ title: z.string() }) });
+  .post('/test/body', ({ body }) => body, { body: z.object({ title: z.string('Title must be text') }) });
 
 const requests = {
   unexpected: new Request('http://localhost/test/unexpected'),
