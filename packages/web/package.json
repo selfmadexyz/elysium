@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite dev --port 3000",
-    "build": "bun --bun vite build && tsc --noEmit",
+    "build": "bun --bun vite build && bun check",
     "preview": "bun --bun vite preview",
     "start": "bun .output/server/index.mjs",
     "test": "vitest run --config vitest.config.ts",
-    "lint": "tsc --noEmit && biome check ./src",
+    "lint": "bun check && biome check ./src",
     "format": "biome check ./src --unsafe --write"
   },
   "dependencies": {

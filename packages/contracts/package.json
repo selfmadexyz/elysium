@@ -7,7 +7,7 @@
     "./posts": "./src/posts.ts"
   },
   "scripts": {
-    "lint": "tsc --noEmit && biome check ./src",
+    "lint": "bun check && biome check ./src",
     "format": "biome check ./src --write"
   },
   "dependencies": {
