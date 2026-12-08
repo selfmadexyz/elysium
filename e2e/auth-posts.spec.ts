@@ -114,7 +114,11 @@ test('the protected route forwards renewed session cookies to the browser', asyn
   }
 });
 
-test('all posts remain reachable and deleting a final page returns to the previous page', async ({ page }) => {
+test('posts stay reachable across pages and every create, edit or delete refreshes the list and reports its outcome, so a failed save never passes silently', async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error));
   const db = await database();
   let userId: string | undefined;
   try {
@@ -172,6 +176,7 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await page.getByLabel('Title', { exact: true }).fill('Vanished post');
     await page.getByRole('button', { name: 'Update Post', exact: true }).click();
     await expect(page.getByText('Post not found')).toBeVisible();
+    expect(pageErrors).toEqual([]);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);

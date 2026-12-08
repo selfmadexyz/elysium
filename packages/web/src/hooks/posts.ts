@@ -1,12 +1,12 @@
 import type { CreatePostRequest, UpdatePostRequest } from '@elysium/contracts/posts';
 import { unwrap } from '@frontend/lib/api';
 import { client } from '@frontend/lib/client';
-import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 const POSTS_PAGE_SIZE = 20;
 
-const postsQueryOptions = (page: number) =>
-  queryOptions({
+export function usePosts(page = 0) {
+  return useQuery({
     queryKey: ['posts', { page, pageSize: POSTS_PAGE_SIZE }],
     queryFn: async () => {
       const posts = await unwrap(
@@ -15,9 +15,6 @@ const postsQueryOptions = (page: number) =>
       return { posts: posts.slice(0, POSTS_PAGE_SIZE), hasNextPage: posts.length > POSTS_PAGE_SIZE };
     },
   });
-
-export function usePosts(page = 0) {
-  return useQuery(postsQueryOptions(page));
 }
 
 export function useCreatePost() {
