@@ -247,11 +247,15 @@ describeDatabase('posts service PostgreSQL integration', () => {
     const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
 
     expect(await postsService.get(bobPost.id, aliceId)).toBeUndefined();
-    expect(await postsService.update(bobPost.id, aliceId, { title: 'Stolen' })).toBeUndefined();
+    expect(
+      await postsService.update({ id: bobPost.id, authorId: aliceId, request: { title: 'Stolen' } }),
+    ).toBeUndefined();
     expect(await postsService.delete(bobPost.id, aliceId)).toBe(false);
     expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
 
-    expect(await postsService.update(bobPost.id, bobId, { title: 'Bob updated' })).toMatchObject({
+    expect(
+      await postsService.update({ id: bobPost.id, authorId: bobId, request: { title: 'Bob updated' } }),
+    ).toMatchObject({
       id: bobPost.id,
       authorId: bobId,
       title: 'Bob updated',

@@ -78,7 +78,9 @@ export const posts = new Elysia({
   .put(
     '/:id',
     async ({ params, body, user, status }) => {
-      return (await postsService.update(params.id, user.id, body)) ?? status(404, postNotFound);
+      return (
+        (await postsService.update({ id: params.id, authorId: user.id, request: body })) ?? status(404, postNotFound)
+      );
     },
     {
       auth: true,
