@@ -30,7 +30,7 @@ Stack: Bun 1.4.4 workspaces, TypeScript, React 19, TanStack Start/Router/Query/F
 
 ## Data
 
-PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route + Zod (`modules/<feature>/index.ts`) → Eden `treaty<App>` (`web/src/lib/client.ts`) → TanStack Query hook (`web/src/hooks/use-*.ts`) → React.
+PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route + Zod (`modules/<feature>/index.ts`) → Eden `treaty<App>` (`web/src/lib/client.ts`) → TanStack Query hook (`web/src/hooks/<feature>.ts`) → React.
 
 - PostgreSQL is the source of truth; the browser holds only the Query cache. A mutation invalidates the owning query key prefix (`['posts']`) on success, never patches local copies.
 - Every API response is `Cache-Control: no-store` (`backend/src/app.ts`); only static assets get public cache headers (`web/vite.config.ts` `routeRules`). A session-dependent response never gets a public or shared cache entry.
@@ -53,7 +53,7 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 - The `_authenticated` redirect is UX only; authorization is the server's. Every private API route uses the `auth: true` macro and reads identity from the resolved `user`, never from a body, param or query.
 - Posts are private to their author. Every list/get/update/delete query keeps the `authorId` predicate next to the ID; create assigns `authorId` from the session. Request contracts never accept an `authorId`.
 - Another user's post answers 404, like a missing one; never 403 or any response that reveals it exists.
-- List pagination: `limit` 1–100, default 20, `offset` ≥ 0 (`modules/posts/model.ts`, `service.ts`), newest first by `id`. The web asks for `POSTS_PAGE_SIZE + 1` rows to know whether a next page exists (`hooks/use-posts.ts`).
+- List pagination: `limit` 1–100, default 20, `offset` ≥ 0 (`modules/posts/model.ts`, `service.ts`), newest first by `id`. The web asks for `POSTS_PAGE_SIZE + 1` rows to know whether a next page exists (`hooks/posts.ts`).
 - Vocabulary: "post" (title ≤ 255 chars, also the `varchar(255)` column, so raising it needs a migration; body ≤ 20 000 chars; from `contracts/src/posts.ts`), "author" (the session user who owns it).
 - TODO(owner): there are no roles, sharing or admin access; define them before adding any access path other than "author only".
 
