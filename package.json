@@ -19,7 +19,7 @@
     "source-map-js": "1.2.2"
   },
   "scripts": {
-    "dev": "bun run db:up && bun run db:migrate && bun run dev:web",
+    "dev": "bash scripts/dev.sh",
     "dev:web": "bun --env-file=packages/backend/.env run --cwd packages/web dev",
     "dev:backend": "bun run --cwd packages/backend dev",
     "build": "bun run build:web",
