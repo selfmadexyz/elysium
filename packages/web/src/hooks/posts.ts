@@ -37,7 +37,10 @@ export function useUpdatePost() {
 
 export function useDeletePost() {
   return useMutation({
-    mutationFn: (postId: number) => unwrap(client.api.posts({ id: postId }).delete()),
+    mutationFn: async (postId: number) => {
+      const { success } = await unwrap(client.api.posts({ id: postId }).delete());
+      if (!success) throw new Error('The post was not deleted');
+    },
     meta: { invalidates: ['posts'], successMessage: 'Post deleted successfully!' },
   });
 }

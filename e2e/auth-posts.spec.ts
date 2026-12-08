@@ -156,6 +156,23 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await expect(page.getByRole('cell', { name: 'Newest post', exact: true })).toBeVisible();
     await expect(page.getByText('Post created successfully!')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next page' })).toBeEnabled();
+    await page
+      .getByRole('row', { name: /Newest post/ })
+      .getByRole('button', { name: 'Edit post' })
+      .click();
+    await page.getByLabel('Title', { exact: true }).fill('Edited post');
+    await page.getByRole('button', { name: 'Update Post', exact: true }).click();
+    await expect(page.getByText('Post updated successfully!')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Edited post', exact: true })).toBeVisible();
+    await db.query('DELETE FROM posts WHERE title = $1 AND author_id = $2', ['Edited post', userId]);
+    await page
+      .getByRole('row', { name: /Edited post/ })
+      .getByRole('button', { name: 'Edit post' })
+      .click();
+    await page.getByLabel('Title', { exact: true }).fill('Vanished post');
+    await page.getByRole('button', { name: 'Update Post', exact: true }).click();
+    await expect(page.getByText('Post not found')).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(await page.evaluate(async () => (await fetch('/api/posts')).status)).toBe(401);
