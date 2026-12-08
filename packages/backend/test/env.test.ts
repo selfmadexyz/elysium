@@ -80,6 +80,16 @@ describe('parseEnv', () => {
         OTEL_EXPORTER_OTLP_HEADERS: 'token',
       }),
     ).toThrow('OTLP headers must be comma-separated key=value pairs');
+    expect(() => parseEnv({ ...validEnv, OTEL_EXPORTER_OTLP_ENDPOINT: 'not a url' })).toThrow(
+      'OTEL_EXPORTER_OTLP_ENDPOINT must be a valid absolute URL',
+    );
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        OTEL_EXPORTER_OTLP_ENDPOINT: 'https://c.example.com',
+        OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Bearer%E0%A4%A',
+      }),
+    ).toThrow('OTLP header keys and values must be valid URL encoding');
   });
 
   it('logs emails locally outside production by default', () => {
@@ -104,6 +114,9 @@ describe('parseEnv', () => {
 
   it('rejects a non-SMTP URL, so an HTTP API key pasted by mistake fails at startup', () => {
     expect(() => parseEnv({ ...validEnv, SMTP_URL: 'https://api.example.com' })).toThrow(
+      'SMTP_URL must use smtp:// or smtps://',
+    );
+    expect(() => parseEnv({ ...validEnv, SMTP_URL: 'smtp://user:pass@[smtp.example.com' })).toThrow(
       'SMTP_URL must use smtp:// or smtps://',
     );
     expect(parseEnv({ ...validEnv, SMTP_URL: 'smtp://user:pass@localhost:1025' }).SMTP_URL).toBe(
@@ -135,6 +148,8 @@ describe('parseEnv', () => {
   it('accepts only a TCP port, so the server never binds to a value the OS rejects', () => {
     expect(() => parseEnv({ ...validEnv, PORT: '0' })).toThrow('PORT');
     expect(() => parseEnv({ ...validEnv, PORT: '65536' })).toThrow('PORT');
+    expect(() => parseEnv({ ...validEnv, PORT: '0x1F90' })).toThrow('PORT');
+    expect(() => parseEnv({ ...validEnv, PORT: '8e3' })).toThrow('PORT');
     expect(parseEnv({ ...validEnv, PORT: '65535' }).PORT).toBe(65_535);
     expect(parseEnv({ ...validEnv, PORT: undefined }).PORT).toBe(3001);
   });
@@ -166,6 +181,15 @@ describe('parseEnv', () => {
 
     expect(parsed.APP_URL).toBe('http://127.0.0.1:3100');
     expect(parsed.BETTER_AUTH_URL).toBe('http://localhost:3100');
+    expect(
+      parseEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        EMAIL_TRANSPORT: 'console',
+        APP_URL: 'http://[::1]:3100',
+        BETTER_AUTH_URL: 'http://[::1]:3100',
+      }).APP_URL,
+    ).toBe('http://[::1]:3100');
   });
 
   it('ignores variables it does not declare, so the rest of the process environment never fails startup', () => {
@@ -173,5 +197,18 @@ describe('parseEnv', () => {
 
     expect('HOME' in parsed).toBe(false);
     expect(parsed.PORT).toBe(4321);
+  });
+
+  it('requires the database, auth and OAuth variables, so the server never starts without them', () => {
+    for (const name of [
+      'DATABASE_URL',
+      'BETTER_AUTH_SECRET',
+      'BETTER_AUTH_URL',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+      'APP_URL',
+    ]) {
+      expect(() => parseEnv({ ...validEnv, [name]: undefined })).toThrow(name);
+    }
   });
 });

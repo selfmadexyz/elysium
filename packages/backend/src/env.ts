@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const placeholderSecret = 'your-secret-key-here-generate-with-openssl-rand-base64-32';
-const localHostnames = ['localhost', '127.0.0.1', '::1'];
+const localHostnames = ['localhost', '127.0.0.1', '[::1]'];
 
 const parseUrl = (value: string) => {
   try {
@@ -32,7 +32,12 @@ const envSchema = z
     DATABASE_URL: z.string().refine((value) => ['postgres:', 'postgresql:'].includes(parseUrl(value)?.protocol ?? ''), {
       message: 'must use postgres or postgresql',
     }),
-    PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
+    PORT: z
+      .string()
+      .regex(/^\d+$/, { message: 'must be a decimal integer' })
+      .transform(Number)
+      .pipe(z.number().min(1).max(65_535))
+      .default(3001),
     BETTER_AUTH_SECRET: z
       .string()
       .min(32)
@@ -47,7 +52,7 @@ const envSchema = z
     EMAIL_FROM: z.string().min(3).optional(),
     SMTP_URL: z
       .string()
-      .refine((value) => /^smtps?:$/.test(new URL(value, 'invalid:/').protocol), {
+      .refine((value) => /^smtps?:$/.test(parseUrl(value)?.protocol ?? ''), {
         message: 'must use smtp:// or smtps://',
       })
       .optional(),
@@ -79,7 +84,11 @@ const envSchema = z
     let otlpLogs: { url: string; headers: Record<string, string> } | undefined;
     if (endpoint) {
       const url = parseUrl(endpoint);
-      if (!url || !isHttp(url)) {
+      if (!url) {
+        context.addIssue({ code: 'custom', path: [endpointName], message: 'must be a valid absolute URL' });
+        return z.NEVER;
+      }
+      if (!isHttp(url)) {
         context.addIssue({ code: 'custom', path: [endpointName], message: 'must use http or https' });
         return z.NEVER;
       }
@@ -97,9 +106,14 @@ const envSchema = z
           context.addIssue({ code: 'custom', message: 'OTLP headers must be comma-separated key=value pairs' });
           return z.NEVER;
         }
-        headers[decodeURIComponent(pair.slice(0, separator).trim())] = decodeURIComponent(
-          pair.slice(separator + 1).trim(),
-        );
+        try {
+          headers[decodeURIComponent(pair.slice(0, separator).trim())] = decodeURIComponent(
+            pair.slice(separator + 1).trim(),
+          );
+        } catch {
+          context.addIssue({ code: 'custom', message: 'OTLP header keys and values must be valid URL encoding' });
+          return z.NEVER;
+        }
       }
       otlpLogs = { url: url.toString(), headers };
     }
