@@ -61,7 +61,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
     expect(await postsService.list(aliceId, { limit: 21, offset: 40 })).toEqual([]);
   });
 
-  it('rejects fractional pagination and post IDs at the authenticated HTTP boundary', async () => {
+  it('enforces the contract limits on pagination, post IDs and post length at the authenticated HTTP boundary', async () => {
     const email = `posts-http-${testId}@example.com`;
     const credentials = { email, password: 'pagination-test-password-42', name: 'Pagination tester' };
     const request = (path: string, init?: RequestInit) =>
@@ -109,6 +109,19 @@ describeDatabase('posts service PostgreSQL integration', () => {
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({ error: 'Validation Error' });
       }
+
+      const createPost = (body: unknown) =>
+        request('/posts/', {
+          method: 'POST',
+          headers: { ...headers, Cookie: cookie },
+          body: JSON.stringify(body),
+        });
+      const tooLong = await createPost({ title: 'Too long', body: 'a'.repeat(20_001) });
+      expect(tooLong.status).toBe(400);
+      expect(await tooLong.json()).toMatchObject({ error: 'Validation Error' });
+      const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
+      expect(longest.status).toBe(200);
+      expect(((await longest.json()) as { body: string }).body).toHaveLength(20_000);
     } finally {
       await db.delete(table.user).where(eq(table.user.email, email));
     }

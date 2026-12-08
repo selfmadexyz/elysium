@@ -22,15 +22,15 @@ Before every commit, and before every push that answers a review: list the comme
 | --- | --- | --- | --- |
 | `packages/web` | `@frontend/*` | 3000 (`vite dev`) | TanStack Start file routes, React pages, Query hooks, Nitro SSR; `/api/*` is dispatched to Elysia by `src/routes/api.$.ts` |
 | `packages/backend` | `@backend/*` | 3001 (`dev:backend`, standalone) | Elysia app, Better Auth, Drizzle schema/migrations, feature services |
-| `packages/contracts` | `@elysium/contracts/*` | — | Browser-safe TypeBox request/response schemas |
+| `packages/contracts` | `@elysium/contracts/*` | — | Browser-safe Zod request/response schemas, shared by the API, Eden and forms |
 | `e2e/` | — | 3100 (built Nitro server) | Playwright smoke and authenticated flows |
 | `scripts/`, `.githooks/` | — | — | Comment check, pre-push hook, image smoke |
 
-Stack: Bun 1.4.4 workspaces, TypeScript, React 19, TanStack Start/Router/Query/Form, Vite + Nitro, Tailwind + Base UI (`src/components/ui/`), Elysia + TypeBox + Eden, Better Auth, Drizzle + PostgreSQL 17, Biome, Bun test (backend, web, harness), Playwright (e2e).
+Stack: Bun 1.4.4 workspaces, TypeScript, React 19, TanStack Start/Router/Query/Form, Vite + Nitro, Tailwind + Base UI (`src/components/ui/`), Elysia + Zod + Eden, Better Auth, Drizzle + PostgreSQL 17, Biome, Bun test (backend, web, harness), Playwright (e2e).
 
 ## Data
 
-PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route + TypeBox (`modules/<feature>/index.ts`) → Eden `treaty<App>` (`web/src/lib/client.ts`) → TanStack Query hook (`web/src/hooks/use-*.ts`) → React.
+PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route + Zod (`modules/<feature>/index.ts`) → Eden `treaty<App>` (`web/src/lib/client.ts`) → TanStack Query hook (`web/src/hooks/use-*.ts`) → React.
 
 - PostgreSQL is the source of truth; the browser holds only the Query cache. A mutation invalidates the owning query key prefix (`['posts']`) on success, never patches local copies.
 - Every API response is `Cache-Control: no-store` (`backend/src/app.ts`); only static assets get public cache headers (`web/vite.config.ts` `routeRules`). A session-dependent response never gets a public or shared cache entry.
@@ -41,7 +41,7 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 
 ### Type contracts
 
-- API request/response shapes live in `packages/contracts/src/<feature>.ts` as TypeBox schemas plus `Static` types; the backend registers them as Elysia models in `model.ts`, the web imports the types from `@elysium/contracts/*`. Contracts import nothing from backend or web.
+- API request/response shapes live in `packages/contracts/src/<feature>.ts` as Zod schemas plus `z.infer` types; the backend registers them as Elysia models in `model.ts`, the web forms validate with the same schemas and import the types from `@elysium/contracts/*`. A limit is changed there only, never copied into a form. Contracts import nothing but `zod`.
 - Backend-only validation (query params, pagination) lives in the feature's `model.ts`; HTTP wiring in `index.ts`; queries and business rules in `service.ts`.
 - Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not widen a route to `any` or bypass it with raw `fetch`.
 - DB shapes live in `backend/src/database/schema.ts`. A schema change ships a generated migration (`bun run db:generate`) in `packages/backend/drizzle/`; never edit an applied migration or run `db:push` against a shared database. The PR says how the change behaves with old rows and whether a revert is safe.
@@ -54,7 +54,7 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 - Posts are private to their author. Every list/get/update/delete query keeps the `authorId` predicate next to the ID; create assigns `authorId` from the session. Request contracts never accept an `authorId`.
 - Another user's post answers 404, like a missing one; never 403 or any response that reveals it exists.
 - List pagination: `limit` 1–100, default 20, `offset` ≥ 0 (`modules/posts/model.ts`, `service.ts`), newest first by `id`. The web asks for `POSTS_PAGE_SIZE + 1` rows to know whether a next page exists (`hooks/use-posts.ts`).
-- Vocabulary: "post" (title ≤ 255 chars, body ≤ 20 000 chars, from `contracts/src/posts.ts`), "author" (the session user who owns it).
+- Vocabulary: "post" (title ≤ 255 chars, also the `varchar(255)` column, so raising it needs a migration; body ≤ 20 000 chars; from `contracts/src/posts.ts`), "author" (the session user who owns it).
 - TODO(owner): there are no roles, sharing or admin access; define them before adding any access path other than "author only".
 
 ## React

@@ -1,7 +1,7 @@
 import { createApp } from '@backend/app';
 import { db } from '@backend/lib/db';
 import { InternalServerError, NotFoundError, ServerError } from '@backend/lib/errors';
-import { t } from 'elysia';
+import { z } from 'zod';
 
 const cause = new Error('private database cause');
 const app = createApp()
@@ -17,7 +17,7 @@ const app = createApp()
   .get('/test/not-found', () => {
     throw new NotFoundError('Post with id 1 not found');
   })
-  .post('/test/body', ({ body }) => body, { body: t.Object({ title: t.String() }) });
+  .post('/test/body', ({ body }) => body, { body: z.object({ title: z.string() }) });
 
 const requests = {
   unexpected: new Request('http://localhost/test/unexpected'),
@@ -53,6 +53,7 @@ const specification =
         openapi?: string;
         info?: { title?: string };
         paths?: Record<string, unknown>;
+        components?: { schemas?: Record<string, { properties?: { body?: { maxLength?: number } } }> };
       })
     : undefined;
 console.log(
@@ -64,6 +65,7 @@ console.log(
       openapi: specification?.openapi,
       title: specification?.info?.title,
       paths: Object.keys(specification?.paths ?? {}),
+      createPostBodyMaxLength: specification?.components?.schemas?.['post.create']?.properties?.body?.maxLength,
     },
   }),
 );

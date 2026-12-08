@@ -11,6 +11,6 @@
     "format": "biome check ./src --write"
   },
   "dependencies": {
-    "@sinclair/typebox": "0.34.52"
+    "zod": "4.6.7"
   }
 }

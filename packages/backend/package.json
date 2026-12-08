@@ -25,7 +25,8 @@
     "elysia": "^1.4.30",
     "file-type": "22.1.0",
     "nodemailer": "10.2.1",
-    "pg": "^8.23.0"
+    "pg": "^8.23.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/nodemailer": "8.0.2",

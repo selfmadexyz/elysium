@@ -50,6 +50,7 @@ describe('backend app', () => {
       expect(responses.documentation.openapi).toMatch(/^3\./);
       expect(responses.documentation.title).toBe('Starter API');
       expect(responses.documentation.paths).toContain('/api/posts/');
+      expect(responses.documentation.createPostBodyMaxLength).toBe(20_000);
     }
     for (const [name, status, error] of [
       ['unexpected', 500, 'Internal Server Error'],
