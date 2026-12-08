@@ -153,8 +153,8 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await page.getByLabel('Title', { exact: true }).fill('Newest post');
     await page.getByLabel('Body', { exact: true }).fill('Created through the real browser form');
     await page.getByRole('dialog').getByRole('button', { name: 'Create Post', exact: true }).click();
-    await expect(page.getByRole('cell', { name: 'Newest post', exact: true })).toBeVisible();
     await expect(page.getByText('Post created successfully!')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Newest post', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next page' })).toBeEnabled();
     await page
       .getByRole('row', { name: /Newest post/ })

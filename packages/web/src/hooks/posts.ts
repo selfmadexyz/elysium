@@ -3,7 +3,7 @@ import { unwrap } from '@frontend/lib/api';
 import { client } from '@frontend/lib/client';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
-export const POSTS_PAGE_SIZE = 20;
+const POSTS_PAGE_SIZE = 20;
 
 const postsQueryOptions = (page: number) =>
   queryOptions({
