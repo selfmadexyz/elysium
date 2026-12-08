@@ -51,7 +51,7 @@ const envSchema = z
       .pipe(z.number().min(1).max(65_535))
       .default(3001),
     BETTER_AUTH_SECRET: requiredString()
-      .min(32)
+      .min(32, 'must be at least 32 characters')
       .refine((value) => value !== placeholderSecret, { message: 'must not use the example placeholder' }),
     BETTER_AUTH_URL: httpUrl,
     GOOGLE_CLIENT_ID: requiredString(),

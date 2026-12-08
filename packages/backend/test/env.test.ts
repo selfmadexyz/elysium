@@ -147,7 +147,9 @@ describe('parseEnv', () => {
   });
 
   it('requires a secret of at least 32 characters, so session signatures cannot be brute-forced', () => {
-    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(31) })).toThrow('BETTER_AUTH_SECRET');
+    expect(() => parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(31) })).toThrow(
+      'BETTER_AUTH_SECRET must be at least 32 characters',
+    );
     expect(parseEnv({ ...validEnv, BETTER_AUTH_SECRET: 'a'.repeat(32) }).BETTER_AUTH_SECRET).toBe('a'.repeat(32));
   });
 
@@ -250,5 +252,37 @@ describe('parseEnv', () => {
 
   it('reads a port padded with whitespace, as an env file line can carry a trailing space', () => {
     expect(parseEnv({ ...validEnv, PORT: '3000 ' }).PORT).toBe(3000);
+  });
+
+  it('accepts only the three lowercase NODE_ENV values, so a typo cannot skip the production https and SMTP rules', () => {
+    expect(() => parseEnv({ ...validEnv, NODE_ENV: 'Production' })).toThrow('NODE_ENV');
+    expect(() => parseEnv({ ...validEnv, NODE_ENV: 'prod' })).toThrow('NODE_ENV');
+    expect(parseEnv({ ...validEnv, NODE_ENV: 'production', EMAIL_TRANSPORT: 'console' }).NODE_ENV).toBe('production');
+  });
+
+  it('defaults LOG_LEVEL to info and rejects unknown levels, so the logger never receives a level it cannot filter on', () => {
+    expect(parseEnv(validEnv).LOG_LEVEL).toBe('info');
+    expect(parseEnv({ ...validEnv, LOG_LEVEL: 'debug' }).LOG_LEVEL).toBe('debug');
+    expect(() => parseEnv({ ...validEnv, LOG_LEVEL: 'verbose' })).toThrow('LOG_LEVEL');
+  });
+
+  it('names the service elysium by default, so exported logs are attributed without extra setup', () => {
+    expect(parseEnv(validEnv).OTEL_SERVICE_NAME).toBe('elysium');
+    expect(parseEnv({ ...validEnv, OTEL_SERVICE_NAME: 'billing' }).OTEL_SERVICE_NAME).toBe('billing');
+  });
+
+  it('accepts only smtp or console as EMAIL_TRANSPORT, so a typo does not silently drop verification emails', () => {
+    expect(() => parseEnv({ ...validEnv, EMAIL_TRANSPORT: 'sendgrid' })).toThrow('EMAIL_TRANSPORT');
+  });
+
+  it('rejects an EMAIL_FROM shorter than 3 characters, so mail is never sent from an empty-looking sender', () => {
+    expect(() => parseEnv({ ...validEnv, EMAIL_FROM: 'ab' })).toThrow('EMAIL_FROM');
+    expect(parseEnv({ ...validEnv, EMAIL_FROM: 'a@b' }).EMAIL_FROM).toBe('a@b');
+  });
+
+  it('reports every invalid variable at once, so a broken deploy is fixed in one round', () => {
+    expect(() => parseEnv({ ...validEnv, DATABASE_URL: undefined, PORT: '0', LOG_LEVEL: 'verbose' })).toThrow(
+      /DATABASE_URL is required; PORT .+; LOG_LEVEL /,
+    );
   });
 });
