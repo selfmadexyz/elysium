@@ -145,6 +145,7 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
     await page.getByRole('button', { name: 'Delete post', exact: true }).click();
     await page.getByRole('button', { name: 'Delete Post', exact: true }).click();
+    await expect(page.getByText('Post deleted successfully!')).toBeVisible();
     await expect(page.getByText('Page 1', { exact: true })).toBeVisible();
     await expect(page.getByRole('row')).toHaveCount(21);
     await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
@@ -153,6 +154,7 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await page.getByLabel('Body', { exact: true }).fill('Created through the real browser form');
     await page.getByRole('dialog').getByRole('button', { name: 'Create Post', exact: true }).click();
     await expect(page.getByRole('cell', { name: 'Newest post', exact: true })).toBeVisible();
+    await expect(page.getByText('Post created successfully!')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next page' })).toBeEnabled();
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);

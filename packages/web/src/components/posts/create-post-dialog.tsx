@@ -12,7 +12,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@frontend/components/
 import { Input } from '@frontend/components/ui/input';
 import { Spinner } from '@frontend/components/ui/spinner';
 import { Textarea } from '@frontend/components/ui/textarea';
-import { useCreatePost } from '@frontend/hooks/use-create-post';
+import { useCreatePost } from '@frontend/hooks/posts';
 import { useForm } from '@tanstack/react-form';
 
 type CreatePostDialogProps = {

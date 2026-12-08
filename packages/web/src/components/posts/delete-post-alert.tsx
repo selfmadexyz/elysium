@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
 } from '@frontend/components/ui/alert-dialog';
 import { Spinner } from '@frontend/components/ui/spinner';
-import { useDeletePost } from '@frontend/hooks/use-delete-post';
+import { useDeletePost } from '@frontend/hooks/posts';
 
 type DeletePostAlertProps = {
   open: boolean;

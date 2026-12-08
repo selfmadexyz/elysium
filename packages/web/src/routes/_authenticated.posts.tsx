@@ -4,7 +4,7 @@ import { DeletePostAlert } from '@frontend/components/posts/delete-post-alert';
 import { EditPostDialog } from '@frontend/components/posts/edit-post-dialog';
 import { PostsTable } from '@frontend/components/posts/posts-table';
 import { Button } from '@frontend/components/ui/button';
-import { usePosts } from '@frontend/hooks/use-posts';
+import { usePosts } from '@frontend/hooks/posts';
 import { seo } from '@frontend/lib/seo';
 import { PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
