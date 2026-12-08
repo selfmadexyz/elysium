@@ -135,7 +135,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
         });
       const tooLong = await createPost({ title: 'Too long', body: 'a'.repeat(20_001) });
       expect(tooLong.status).toBe(400);
-      expect(await tooLong.json()).toMatchObject({ error: 'Validation Error' });
+      expect(await tooLong.json()).toMatchObject({ error: 'Validation Error', message: 'Body is too long' });
       const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
       expect(longest.status).toBe(200);
       const longestPost = (await longest.json()) as { id: number; body: string };
