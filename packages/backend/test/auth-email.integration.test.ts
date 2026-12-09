@@ -4,13 +4,14 @@ import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
 import { logger } from '@backend/lib/logger';
 import { eq, like } from 'drizzle-orm';
+import { testClientIp } from './client-ip';
 
 const runDatabaseTests = process.env.RUN_DATABASE_TESTS === '1';
 const describeDatabase = runDatabaseTests ? describe : describe.skip;
 const prefix = `auth-email-${crypto.randomUUID()}`;
 const headers = { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' };
 
-const clientIp = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+const clientIp = testClientIp();
 
 const post = (path: string, body: unknown, ip = clientIp, extraHeaders: Record<string, string> = {}) =>
   app.handle(
@@ -74,11 +75,13 @@ describeDatabase('email verification and password reset', () => {
   });
 
   it('resets a password through the emailed link and revokes existing sessions', async () => {
-    const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}`;
+    const ip = testClientIp();
     const credentials = { email: `${prefix}-reset@example.com`, password: 'original-test-password-42', name: 'Grace' };
     await post('/sign-up/email', credentials, ip);
     await db.update(table.user).set({ emailVerified: true }).where(eq(table.user.email, credentials.email));
-    const oldSession = cookieHeader(await post('/sign-in/email', credentials, ip));
+    const signIn = await post('/sign-in/email', credentials, ip);
+    expect(signIn.status).toBe(200);
+    const oldSession = cookieHeader(signIn);
 
     const resetLink = await nextEmailLink('reset-password', async () => {
       const response = await post('/request-password-reset', {
@@ -108,11 +111,13 @@ describeDatabase('email verification and password reset', () => {
   });
 
   it('deletes an account and its posts only after the emailed confirmation link is opened', async () => {
-    const ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}`;
+    const ip = testClientIp();
     const credentials = { email: `${prefix}-delete@example.com`, password: 'deletion-test-password-42', name: 'Linus' };
     await post('/sign-up/email', credentials, ip);
     await db.update(table.user).set({ emailVerified: true }).where(eq(table.user.email, credentials.email));
-    const cookie = cookieHeader(await post('/sign-in/email', credentials, ip));
+    const signIn = await post('/sign-in/email', credentials, ip);
+    expect(signIn.status).toBe(200);
+    const cookie = cookieHeader(signIn);
     const [user] = await db.select().from(table.user).where(eq(table.user.email, credentials.email));
     if (!user) throw new Error('fixture user missing');
     await db.insert(table.postsTable).values({ title: 'Doomed', body: 'Deleted with the account', authorId: user.id });

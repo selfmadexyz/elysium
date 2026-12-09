@@ -3,15 +3,17 @@ import { app } from '@backend/app';
 import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
 import { eq, inArray, like } from 'drizzle-orm';
+import { testClientIp } from './client-ip';
 
 const runDatabaseTests = process.env.RUN_DATABASE_TESTS === '1';
 const describeDatabase = runDatabaseTests ? describe : describe.skip;
-const ip = `192.0.2.${Math.floor(Math.random() * 250) + 1}`;
+const ip = testClientIp();
+const otherIp = testClientIp();
 const testId = crypto.randomUUID();
 const staleKey = `rate-limit-test-stale-${testId}`;
 const insideWindowKey = `rate-limit-test-inside-window-${testId}`;
 const longestWindowMs = 60_000;
-const sessionClientIp = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+const sessionClientIp = testClientIp();
 
 const requestReset = (clientIp: string) =>
   app.handle(
@@ -25,7 +27,7 @@ const requestReset = (clientIp: string) =>
 describeDatabase('auth rate limiting', () => {
   afterAll(async () => {
     await db.delete(table.rateLimit).where(like(table.rateLimit.key, `${ip}%`));
-    await db.delete(table.rateLimit).where(like(table.rateLimit.key, '192.0.2.252%'));
+    await db.delete(table.rateLimit).where(like(table.rateLimit.key, `${otherIp}%`));
     await db.delete(table.rateLimit).where(inArray(table.rateLimit.key, [staleKey, insideWindowKey]));
     await db.delete(table.rateLimit).where(like(table.rateLimit.key, `${sessionClientIp}|%`));
   });
@@ -44,7 +46,7 @@ describeDatabase('auth rate limiting', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.key).toContain('/request-password-reset');
     expect(rows[0]?.count).toBe(3);
-    expect((await requestReset('192.0.2.252')).status).not.toBe(429);
+    expect((await requestReset(otherIp)).status).not.toBe(429);
   });
 
   const getSession = () =>
