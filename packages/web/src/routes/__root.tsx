@@ -34,7 +34,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ({ error, reset }) => (
     <RootDocument>
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="font-semibold text-3xl">Something went wrong</h1>
+        <h1 className="text-3xl font-semibold">Something went wrong</h1>
         <p className="max-w-lg text-muted-foreground">
           {import.meta.env.DEV && error instanceof Error ? error.message : 'An unexpected error occurred.'}
         </p>
@@ -49,7 +49,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   ),
   notFoundComponent: () => (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="font-semibold text-3xl">Page not found</h1>
+      <h1 className="text-3xl font-semibold">Page not found</h1>
       <Link className="underline" to="/">
         Return home
       </Link>

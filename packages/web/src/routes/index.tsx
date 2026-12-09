@@ -22,7 +22,7 @@ function Index() {
   return (
     <main id="main-content">
       <section className="relative flex min-h-screen items-center justify-center overflow-hidden py-32">
-        <div className="-z-10 absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 -z-10 flex items-center justify-center">
           <div className="relative size-[800px] md:size-[1200px]">
             <div className="absolute inset-0 rounded-full border border-border/50" />
             <div className="absolute inset-8 rounded-full border border-border/30" />
@@ -30,9 +30,9 @@ function Index() {
           </div>
         </div>
 
-        <div className="container relative z-10">
+        <div className="relative z-10 container">
           <div className="mx-auto max-w-4xl text-center">
-            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 text-muted-foreground text-sm">
+            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 text-sm text-muted-foreground">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-75 motion-reduce:animate-none" />
                 <span className="relative inline-flex size-2 rounded-full bg-primary" />
@@ -40,7 +40,7 @@ function Index() {
               Bun-first. Typed end to end.
             </div>
 
-            <h1 className="mb-6 text-balance font-semibold text-4xl tracking-tight md:text-6xl lg:text-7xl">
+            <h1 className="mb-6 text-4xl font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl">
               Ship typed Bun apps
               <br />
               <span className="text-primary">without rebuilding the plumbing</span>
@@ -58,7 +58,6 @@ function Index() {
                 size="lg"
                 variant="outline"
                 render={
-                  // biome-ignore lint/a11y/useAnchorContent: <>
                   <a
                     aria-label="View on GitHub"
                     href="https://github.com/selfmadexyz/elysium"
@@ -76,30 +75,30 @@ function Index() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <HugeiconsIcon icon={Lightning} className="size-5 text-primary" />
-                  <div className="font-medium text-sm">One Bun server</div>
+                  <div className="text-sm font-medium">One Bun server</div>
                 </div>
-                <div className="text-muted-foreground text-xs">SSR and API, same origin</div>
+                <div className="text-xs text-muted-foreground">SSR and API, same origin</div>
               </div>
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <HugeiconsIcon icon={ShieldCheck} className="size-5 text-primary" />
-                  <div className="font-medium text-sm">Typed contracts</div>
+                  <div className="text-sm font-medium">Typed contracts</div>
                 </div>
-                <div className="text-muted-foreground text-xs">Database to React</div>
+                <div className="text-xs text-muted-foreground">Database to React</div>
               </div>
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <HugeiconsIcon icon={Layers} className="size-5 text-primary" />
-                  <div className="font-medium text-sm">Secure auth</div>
+                  <div className="text-sm font-medium">Secure auth</div>
                 </div>
-                <div className="text-muted-foreground text-xs">Server-side sessions</div>
+                <div className="text-xs text-muted-foreground">Server-side sessions</div>
               </div>
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <HugeiconsIcon icon={Rocket} className="size-5 text-primary" />
-                  <div className="font-medium text-sm">Explicit choices</div>
+                  <div className="text-sm font-medium">Explicit choices</div>
                 </div>
-                <div className="text-muted-foreground text-xs">Documented tradeoffs</div>
+                <div className="text-xs text-muted-foreground">Documented tradeoffs</div>
               </div>
             </div>
           </div>
