@@ -38,10 +38,14 @@ describe('post contracts', () => {
   it('reads post IDs and pagination from strings as Postgres integers, so an out-of-range ID never reaches a query', () => {
     expect(postIdParams.parse({ id: '42' })).toEqual({ id: 42 });
     expect(postIdParams.safeParse({ id: '2147483648' }).success).toBe(false);
+    expect(postIdParams.safeParse({ id: '0' }).success).toBe(false);
+    expect(postIdParams.safeParse({ id: '1.5' }).success).toBe(false);
+    expect(postIdParams.safeParse({ id: 'abc' }).error?.issues[0]?.message).toBe('Invalid post ID');
     expect(listPostsQuery.parse({ limit: '100', offset: '0' })).toEqual({ limit: 100, offset: 0 });
     expect(listPostsQuery.parse({})).toEqual({});
     expect(listPostsQuery.safeParse({ limit: '101' }).success).toBe(false);
     expect(listPostsQuery.safeParse({ limit: '0' }).success).toBe(false);
+    expect(listPostsQuery.safeParse({ limit: '1.5' }).success).toBe(false);
     expect(listPostsQuery.safeParse({ offset: '-1' }).success).toBe(false);
   });
 });
