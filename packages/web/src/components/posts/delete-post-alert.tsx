@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
 } from '@frontend/components/ui/alert-dialog';
 import { Spinner } from '@frontend/components/ui/spinner';
-import { useDeletePost } from '@frontend/hooks/use-delete-post';
+import { useDeletePost } from '@frontend/hooks/posts';
 
 type DeletePostAlertProps = {
   open: boolean;
@@ -22,10 +22,13 @@ type DeletePostAlertProps = {
 export function DeletePostAlert({ open, onOpenChange, post, onDeleted }: DeletePostAlertProps) {
   const deletePost = useDeletePost();
 
-  const handleDelete = async () => {
-    await deletePost.mutateAsync(post.id);
-    onDeleted?.();
-    onOpenChange(false);
+  const handleDelete = () => {
+    deletePost.mutate(post.id, {
+      onSuccess: () => {
+        onDeleted?.();
+        onOpenChange(false);
+      },
+    });
   };
 
   return (

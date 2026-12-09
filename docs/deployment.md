@@ -11,7 +11,7 @@ Run one TanStack Start/Nitro web service with its embedded Elysia `/api/*` handl
 | `elysium-web` | Bun web/API server, non-root user, port 3000 |
 | `elysium-migrate` | One-shot Drizzle migration runner |
 
-CI builds and smokes both images after all five validation jobs pass, then publishes the exact saved/tested artifacts only on `main` pushes. Production publication requires repository variable `PUBLIC_APP_URL`, passed to the build as `VITE_SITE_URL`. [Harness documentation](ai-harness.md#ci-and-image-publication) describes the gates and external GitHub setup; image publication does not deploy an application.
+CI builds and smokes both images after all five validation jobs pass, then publishes the exact saved/tested artifacts only on `main` pushes. Production publication requires repository variable `PUBLIC_APP_URL`, passed to the build as `VITE_SITE_URL`. The jobs are listed in `.github/workflows/ci.yml` and `docker.yml`; image publication does not deploy an application.
 
 Canonical and social URLs are compiled into the web artifact:
 
@@ -60,7 +60,7 @@ Before applying it to a database containing posts:
 3. review a mapping to real authentication users and backfill every post;
 4. rerun the committed migration to install the foreign key, index and `NOT NULL` constraint.
 
-Fresh or empty databases migrate directly. Never rewrite an applied migration or use `db:push` on a shared database.
+Fresh or empty databases migrate directly. Never rewrite an applied migration or run `db:push` against a shared database.
 
 Treat this ownership rollout as forward-only unless a rollback is reviewed with the data owner. Old code cannot insert posts after `author_id` becomes required; restoring its shared-post authorization exposes data across users. Prefer a compatible forward fix. Otherwise coordinate compatible code with a reviewed inverse migration or restore a verified backup; reverting code alone is insufficient.
 
@@ -69,8 +69,8 @@ Treat this ownership rollout as forward-only unless a rollback is reviewed with 
 For local Compose PostgreSQL:
 
 ```bash
-just migration-image
-just run-migration-image
+bun run image:migrate
+bun run image:migrate:run
 ```
 
 The second command starts local PostgreSQL and runs migrations on the Compose network using hostname `postgres`. It targets local `myapp`, does not load production credentials, and accepts `POSTGRES_PORT=<port>` for the published host port.
@@ -89,6 +89,8 @@ The web runtime image also carries the migrations: `bun /app/migrate/migrate.mjs
 
 The client IP comes from `X-Forwarded-For`. Deploy behind a proxy that overwrites that header, or set `advanced.ipAddress.ipAddressHeaders`/`trustedProxies` in `packages/backend/src/modules/auth/auth.ts` for your platform; otherwise clients can spoof it to bypass limits. To roll back, deploy code using `storage: 'memory'` first, then drop the table.
 
+No cleanup job is needed: when a client calls a rate-limited `/api/auth/*` route again after its window has expired, Better Auth deletes every row idle for longer than the longest window in `rateLimit` (60 s). Server-side session reads (`auth.api.getSession`) skip the rate limiter and never prune. Rows from first-time clients only go away at the next such request, and the delete scans `last_request` without an index. `packages/backend/test/rate-limit.integration.test.ts` fails if a Better Auth upgrade drops that pruning or widens its cutoff.
+
 ## HTTP and caching
 
 The web server handles generated pages, SSR, assets and API forwarding. Elysia handles API/auth; it does not serve a generic SPA fallback. Development `/api/swagger` documentation is disabled in production.
@@ -101,3 +103,12 @@ The web server handles generated pages, SSR, assets and API forwarding. Elysia h
 | Icons | Public, one day; stale for one week while revalidating |
 
 Keep personalized HTML and API responses out of shared caches. Longer caching for a public server-rendered route needs an explicit invalidation policy. Build-generated public pages remain at their build version until rebuilt; see [rendering](rendering.md).
+
+## GitHub setup
+
+These settings live on GitHub, not in the checkout, so no file here proves they exist.
+
+- Branch ruleset on `main`: require PRs, the five validation jobs (`lint`, `audit`, `test-backend`, `test-web`, `test-e2e`), the image jobs, resolved conversations and human approvals as appropriate. Run the workflow once first so GitHub discovers the exact check names, including the reusable workflow's nested image jobs; there is no aggregate gate job. Add CODEOWNERS only once maintainers are known.
+- Reviewers: Copilot code review or a Claude reviewer integration is not enabled by these files and no API key is committed. Give each one `REVIEW.md` as its checklist.
+- Dependabot (`.github/dependabot.yml`) opens Bun and GitHub Actions updates; they need review and passing checks, and auto-merge is not enabled.
+- Fork PRs run CI without GHCR credentials; only pushes to `main` log in and publish.

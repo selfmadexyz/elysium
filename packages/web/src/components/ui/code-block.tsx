@@ -2,10 +2,10 @@ import { Check, Copy } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
 
-interface CodeBlockProps {
+type CodeBlockProps = {
   children: string;
   language?: string;
-}
+};
 
 export function CodeBlock({ children, language = 'text' }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);

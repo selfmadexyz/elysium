@@ -1,5 +1,5 @@
+import { describe, expect, it } from 'bun:test';
 import { seo } from '@frontend/lib/seo';
-import { describe, expect, it } from 'vitest';
 
 describe('seo', () => {
   it('creates canonical and social metadata for a route', () => {

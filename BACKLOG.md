@@ -1,16 +1,19 @@
 # Backlog
 
-One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: <first concrete action>.` `/shipkit:start` takes entries from "Now" and marks the one in progress. `/shipkit:ship` deletes it in the PR's commit when this file is committed (it disappears at merge), or marks it with the PR number when it is gitignored (`/shipkit:start` prunes it once the PR is merged).
+One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: <first concrete action>.` `/shipkit:start` takes entries from "Now" and marks the one in progress. `/shipkit:ship-pr` deletes it in the PR's commit when this file is committed (it disappears at merge), or marks it with the PR number when it is gitignored (`/shipkit:start` prunes it once the PR is merged).
 
 ## Now
 
 ## Next
 
+- **Log a thrown 5xx status() with a stack** — `onError` passes the `ElysiaCustomStatusResponse` object to `logger.error`, so the record reads `exception.message: "[object Object]"` with no stack (`packages/backend/src/lib/logger.ts:27`) and the throw site cannot be found. No route throws one today. Next: log an `Error` carrying the status as `cause` for a thrown status.
+- **Treat response-validation failures as 500** — `code === 'VALIDATION'` in `packages/backend/src/app.ts` also matches Elysia's response validation (`error.type === 'response'`), so a route returning a body that breaks its `response` schema answers 400 with the Zod message, even in production, and logs nothing. The typechecker rejects it inside routes. Next: log it and answer the masked 500.
+
 ## Later
 
-- **Turn on GitHub reviewers and required checks** — instruction files alone do not activate Copilot code review, Claude Code Review or branch protection on `main` (see `docs/ai-harness.md`). Next: configure the reviewer integrations and a ruleset requiring the CI jobs.
+- **Turn on GitHub reviewers and required checks** — instruction files alone do not activate Copilot code review, Claude Code Review or branch protection on `main` (see `docs/deployment.md#github-setup`). Next: configure the reviewer integrations and a ruleset requiring the CI jobs.
 - **Define hosting and rollback** — there is no staging or production target, so deploy hooks and release promotion have nothing to point at. Next: choose the hosting platform and write its migration order and rollback steps.
-- **Prune stale rate-limit rows** — Better Auth updates `rate_limit` counters but never deletes rows, so the table only grows. Next: once a hosting platform is chosen, schedule a job deleting rows whose `last_request` is older than a day.
+- **Share the password length limits** — 14–128 characters is written twice, in `packages/web/src/lib/validations.ts` (`passwordSchema`) and `packages/backend/src/modules/auth/auth.ts` (`minPasswordLength`, `maxPasswordLength`), so the form and Better Auth can drift apart. Next: export the two limits from `packages/contracts` and read them in both places.
 - **Pin the shipkit plugin version** — `.claude/settings.json` enables `selfmadexyz/shipkit` unpinned, so a shipkit release changes how agents commit and push here with no diff in this repo. Next: pin the marketplace source to a tag once shipkit publishes tagged releases.
 
 ## Ideas

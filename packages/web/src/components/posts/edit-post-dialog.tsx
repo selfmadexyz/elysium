@@ -1,4 +1,4 @@
-import type { PostResponse } from '@elysium/contracts/posts';
+import { createPostSchema, type PostResponse } from '@elysium/contracts/posts';
 import { Button } from '@frontend/components/ui/button';
 import {
   Dialog,
@@ -13,8 +13,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@frontend/components/
 import { Input } from '@frontend/components/ui/input';
 import { Spinner } from '@frontend/components/ui/spinner';
 import { Textarea } from '@frontend/components/ui/textarea';
-import { useUpdatePost } from '@frontend/hooks/use-update-post';
-import { postSchema } from '@frontend/lib/validations';
+import { useUpdatePost } from '@frontend/hooks/posts';
 import { useForm } from '@tanstack/react-form';
 
 type EditPostDialogProps = {
@@ -32,12 +31,18 @@ export function EditPostDialog({ open, onOpenChange, post }: EditPostDialogProps
       body: post.body,
     },
     validators: {
-      onChange: postSchema,
+      onChange: createPostSchema,
     },
-    onSubmit: async ({ value }) => {
-      await updatePost.mutateAsync({ id: post.id, ...value });
-      onOpenChange(false);
-      form.reset();
+    onSubmit: ({ value }) => {
+      updatePost.mutate(
+        { id: post.id, ...value },
+        {
+          onSuccess: () => {
+            onOpenChange(false);
+            form.reset();
+          },
+        },
+      );
     },
   });
 
@@ -92,6 +97,7 @@ export function EditPostDialog({ open, onOpenChange, post }: EditPostDialogProps
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={field.name}>Body</FieldLabel>
                     <Textarea
+                      className="max-h-64"
                       id={field.name}
                       name={field.name}
                       value={field.state.value}

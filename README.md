@@ -6,12 +6,12 @@ The posts example provides authenticated, owner-scoped CRUD. Replace its domain 
 
 ## Quick start
 
-Install [Bun 1.4.4](https://bun.sh/), [Docker with Compose v2](https://docs.docker.com/get-docker/), [just](https://github.com/casey/just) and OpenSSL, then start Docker.
+Install [Bun 1.4.4](https://bun.sh/), [Docker with Compose v2](https://docs.docker.com/get-docker/) and OpenSSL, then start Docker.
 
 ```bash
 git clone https://github.com/selfmadexyz/elysium.git
 cd elysium
-just install
+bun install --frozen-lockfile
 bun run hooks
 cp packages/backend/.env.example packages/backend/.env
 cp packages/web/.env.example packages/web/.env
@@ -43,13 +43,13 @@ VITE_SITE_URL=http://localhost:3000
 ```
 
 ```bash
-just dev
+bun run dev
 curl --fail http://localhost:3000/api/health
 ```
 
-`just dev` starts PostgreSQL, waits for readiness, applies committed migrations and runs one TanStack Start/Elysia process with the backend environment. Open <http://localhost:3000>; development API documentation is at <http://localhost:3000/api/swagger>.
+`bun run dev` starts PostgreSQL, waits for readiness, applies committed migrations and runs one TanStack Start/Elysia process with the backend environment. Open <http://localhost:3000>; development API documentation is at <http://localhost:3000/api/swagger>.
 
-`just stop` stops PostgreSQL without deleting its named volume. `just reset-db` permanently deletes the local database. For existing installations, read the [database compatibility notes](docs/troubleshooting.md#postgresql-does-not-start) before resetting or upgrading.
+`bun run db:stop` stops PostgreSQL without deleting its named volume. `bun run db:reset` permanently deletes the local database. For existing installations, read the [database compatibility notes](docs/troubleshooting.md#postgresql-does-not-start) before resetting or upgrading.
 
 ## Boundaries and structure
 
@@ -67,35 +67,36 @@ Browser → TanStack Start pages + /api adapter → Elysia → Drizzle → Postg
 | `packages/backend/src/app.ts` | Import-safe Elysia application, no listening socket |
 | `packages/backend/src/modules/` | HTTP routes (`index.ts`), business/database services and models |
 | `packages/backend/drizzle/` | Committed schema migrations |
-| `packages/contracts/src/` | Browser-safe TypeBox request/response schemas and DTOs |
+| `packages/contracts/src/` | Browser-safe Zod request/response schemas, shared by the API, Eden and forms |
 
 Start owns documents, routing, rendering, hydration and web-specific session adapters. Elysia owns API authentication, authorization, validation, business rules and persistence. Eden shares the API contract with React; runtime validation and authorization still happen on the server. The posts services derive ownership from the session for every read and mutation.
 
-Public `/` and `/get-started` pages are explicitly pre-rendered. `/posts` stays client-rendered behind an authentication guard. Request sessions and query caches must remain isolated, and personalized responses use `no-store`. See [rendering choices](docs/rendering.md) for SSR, generated pages and SPA mode.
+Public `/` and `/get-started` pages are explicitly pre-rendered. `/posts` stays client-rendered behind an authentication guard. See [rendering choices](docs/rendering.md) for SSR, generated pages and SPA mode, and [HTTP and caching](docs/deployment.md#http-and-caching) for cache headers.
 
 The default production process embeds Elysia in the web server. `packages/backend/src/index.ts` remains available on port 3001 for isolated local backend development.
 
 ## Commands
 
-Run `just` for all recipes. Root package scripts use Bun; install from the committed lockfile.
+Every command is a root package script (`bun run` lists them); install from the committed lockfile.
 
 | Command | Purpose |
 | --- | --- |
-| `just dev` | Prepare PostgreSQL, migrate and run the application |
-| `just dev-web` | Run the application without preparing PostgreSQL |
-| `just dev-backend` | Run standalone Elysia for local development |
+| `bun run dev` | Prepare PostgreSQL, migrate and run the application |
+| `bun run dev:web` | Run the application without preparing PostgreSQL |
+| `bun run db:up` / `db:stop` / `db:reset` | Start, stop or delete the local PostgreSQL |
+| `bun run dev:backend` | Run standalone Elysia for local development |
 | `bun run lint` / `bun run typecheck` | Biome and workspace type checks |
 | `bun run lint:comments` | Review added comments and reject review annotations |
-| `just test` | Harness, backend and web unit tests |
-| `just test-integration` | Backend integration tests in disposable PostgreSQL |
-| `just build` | Build the Start/Nitro server under Bun and type-check web |
-| `just generate-migration` / `just migrate` | Generate or apply Drizzle migrations |
-| `just migration-image` / `just run-migration-image` | Build or locally run the migration image |
+| `bun run test` | Harness, backend and web unit tests |
+| `bun run test:integration` | Backend integration tests in disposable PostgreSQL |
+| `bun run build` | Build the Start/Nitro server under Bun and type-check web |
+| `bun run db:generate` / `bun run db:migrate` | Generate or apply Drizzle migrations |
+| `bun run image:migrate` / `bun run image:migrate:run` | Build or locally run the migration image |
 | `bun run audit` | Check production dependency advisories |
 
 For browser tests, build first, install Chromium with `bunx playwright install chromium`, then run `bun run test:e2e`. Set `E2E_DATABASE_URL` to a migrated disposable database named `elysium_test` or `elysium_e2e`; fixtures refuse other names. Coverage includes public HTML/metadata, hydration, auth guards, session renewal and paginated CRUD. Real Google OAuth still needs provider configuration.
 
-After schema edits, generate and review SQL, then commit schema and migration together. Never rewrite applied migrations or use `db:push` against shared databases. [Migration 0002](docs/deployment.md#existing-posts-and-migration-0002) needs a reviewed ownership backfill for existing posts.
+After schema edits, run `bun run db:generate`, review the SQL and commit schema and migration together. [Migration 0002](docs/deployment.md#existing-posts-and-migration-0002) needs a reviewed ownership backfill for existing posts.
 
 ## Configuration
 
@@ -144,7 +145,7 @@ Before deploying, replace sample content and social artwork, define product auth
 - [Deployment and migration safety](docs/deployment.md)
 - [Rendering and SEO](docs/rendering.md)
 - [Troubleshooting](docs/troubleshooting.md)
-- [AI harness, reviews and CI](docs/ai-harness.md)
+- [Agent rules](AGENTS.md) and [review checklist](REVIEW.md)
 
 ## License
 
