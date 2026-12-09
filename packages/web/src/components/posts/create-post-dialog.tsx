@@ -32,11 +32,14 @@ export function CreatePostDialog({ open, onOpenChange, onCreated }: CreatePostDi
     validators: {
       onChange: createPostSchema,
     },
-    onSubmit: async ({ value }) => {
-      await createPost.mutateAsync(value);
-      onCreated?.();
-      onOpenChange(false);
-      form.reset();
+    onSubmit: ({ value }) => {
+      createPost.mutate(value, {
+        onSuccess: () => {
+          onCreated?.();
+          onOpenChange(false);
+          form.reset();
+        },
+      });
     },
   });
 

@@ -6,6 +6,9 @@ One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: 
 
 ## Next
 
+- **Log a thrown 5xx status() with a stack** — `onError` passes the `ElysiaCustomStatusResponse` object to `logger.error`, so the record reads `exception.message: "[object Object]"` with no stack (`packages/backend/src/lib/logger.ts:27`) and the throw site cannot be found. No route throws one today. Next: log an `Error` carrying the status as `cause` for a thrown status.
+- **Treat response-validation failures as 500** — `code === 'VALIDATION'` in `packages/backend/src/app.ts` also matches Elysia's response validation (`error.type === 'response'`), so a route returning a body that breaks its `response` schema answers 400 with the Zod message, even in production, and logs nothing. The typechecker rejects it inside routes. Next: log it and answer the masked 500.
+
 ## Later
 
 - **Turn on GitHub reviewers and required checks** — instruction files alone do not activate Copilot code review, Claude Code Review or branch protection on `main` (see `docs/deployment.md#github-setup`). Next: configure the reviewer integrations and a ruleset requiring the CI jobs.

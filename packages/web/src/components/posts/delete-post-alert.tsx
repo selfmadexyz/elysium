@@ -22,10 +22,13 @@ type DeletePostAlertProps = {
 export function DeletePostAlert({ open, onOpenChange, post, onDeleted }: DeletePostAlertProps) {
   const deletePost = useDeletePost();
 
-  const handleDelete = async () => {
-    await deletePost.mutateAsync(post.id);
-    onDeleted?.();
-    onOpenChange(false);
+  const handleDelete = () => {
+    deletePost.mutate(post.id, {
+      onSuccess: () => {
+        onDeleted?.();
+        onOpenChange(false);
+      },
+    });
   };
 
   return (

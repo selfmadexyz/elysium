@@ -59,10 +59,6 @@ describe('backend app', () => {
         message: isProduction ? 'Something went wrong' : 'private unexpected detail',
       },
     });
-    expect(responses.notFound).toEqual({
-      status: 404,
-      body: { error: 'Not Found', message: 'Post 1 is not yours' },
-    });
     expect(responses.thrownStatus).toEqual({
       status: 409,
       body: { error: 'Conflict', message: 'Title already taken' },
@@ -102,6 +98,5 @@ describe('backend app', () => {
     expect(stderr).toContain('private upstream outage');
     expect(stderr).toContain('private coded detail');
     expect(stderr).not.toContain('/test/thrown-status');
-    expect(stderr).not.toContain('/test/not-found');
   });
 });

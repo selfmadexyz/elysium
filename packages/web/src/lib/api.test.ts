@@ -14,6 +14,9 @@ describe('unwrap', () => {
 
   it('throws a fallback message when the error has none, so a toast is never empty', async () => {
     await expect(unwrap(Promise.resolve({ data: null, error: { value: {} } }))).rejects.toThrow('The request failed');
+    await expect(unwrap(Promise.resolve({ data: null, error: { value: { message: '' } } }))).rejects.toThrow(
+      'The request failed',
+    );
   });
 
   it('throws when a successful response has no data, so a page never renders undefined as content', async () => {
