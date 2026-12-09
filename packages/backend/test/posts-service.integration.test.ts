@@ -7,6 +7,7 @@ import { authMiddleware } from '@backend/modules/auth/middleware';
 import { postsService } from '@backend/modules/posts/service';
 import { eq, inArray } from 'drizzle-orm';
 import { Elysia } from 'elysia';
+import { testClientIp } from './client-ip';
 
 const runDatabaseTests = process.env.RUN_DATABASE_TESTS === '1';
 const describeDatabase = runDatabaseTests ? describe : describe.skip;
@@ -68,7 +69,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
     const headers = {
       'Content-Type': 'application/json',
       Origin: 'http://localhost:3000',
-      'X-Forwarded-For': `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
+      'X-Forwarded-For': testClientIp(),
     };
 
     try {
@@ -182,7 +183,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
     const headers = {
       'Content-Type': 'application/json',
       Origin: 'http://localhost:3000',
-      'X-Forwarded-For': `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
+      'X-Forwarded-For': testClientIp(),
     };
 
     try {
