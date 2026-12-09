@@ -4,6 +4,8 @@ import type { ListPostsQuery } from '@backend/modules/posts/model';
 import type { CreatePostRequest, PostResponse, UpdatePostRequest } from '@elysium/contracts/posts';
 import { and, desc, eq } from 'drizzle-orm';
 
+type UpdatePostArgs = { id: number; authorId: string; request: UpdatePostRequest };
+
 export const postsService = {
   async list(authorId: string, pagination: ListPostsQuery = {}): Promise<PostResponse[]> {
     return db
@@ -33,7 +35,7 @@ export const postsService = {
     return post;
   },
 
-  async update(id: number, authorId: string, request: UpdatePostRequest): Promise<PostResponse | undefined> {
+  async update({ id, authorId, request }: UpdatePostArgs): Promise<PostResponse | undefined> {
     const [post] = await db
       .update(table.postsTable)
       .set(request)

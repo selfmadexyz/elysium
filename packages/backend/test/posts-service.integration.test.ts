@@ -135,7 +135,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
         });
       const tooLong = await createPost({ title: 'Too long', body: 'a'.repeat(20_001) });
       expect(tooLong.status).toBe(400);
-      expect(await tooLong.json()).toMatchObject({ error: 'Validation Error' });
+      expect(await tooLong.json()).toMatchObject({ error: 'Validation Error', message: 'Body is too long' });
       const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
       expect(longest.status).toBe(200);
       const longestPost = (await longest.json()) as { id: number; body: string };
@@ -169,7 +169,47 @@ describeDatabase('posts service PostgreSQL integration', () => {
         expect(await response.json()).toEqual(postNotFound);
       }
       expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
+    } finally {
+      await db.delete(table.user).where(eq(table.user.email, email));
+    }
+  });
 
+  it('ignores authorId and id in a request body, so a caller can neither pick the author nor the row it writes', async () => {
+    const email = `posts-smuggle-${testId}@example.com`;
+    const credentials = { email, password: 'smuggling-test-password-42', name: 'Smuggling tester' };
+    const request = (path: string, init?: RequestInit) =>
+      app.handle(new Request(`http://localhost:3001/api${path}`, init));
+    const headers = {
+      'Content-Type': 'application/json',
+      Origin: 'http://localhost:3000',
+      'X-Forwarded-For': `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
+    };
+
+    try {
+      const signUp = await request('/auth/sign-up/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(credentials),
+      });
+      expect(signUp.status).toBe(200);
+      await db.update(table.user).set({ emailVerified: true }).where(eq(table.user.email, email));
+      const signIn = await request('/auth/sign-in/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(credentials),
+      });
+      expect(signIn.status).toBe(200);
+      const cookie = signIn.headers
+        .getSetCookie()
+        .map((value) => value.split(';')[0])
+        .join('; ');
+      expect(cookie).toContain('session_token=');
+      const createPost = (body: unknown) =>
+        request('/posts/', {
+          method: 'POST',
+          headers: { ...headers, Cookie: cookie },
+          body: JSON.stringify(body),
+        });
       const [signedInUser] = await db.select().from(table.user).where(eq(table.user.email, email));
       const smuggled = await createPost({ title: 'Mine', body: 'Body', authorId: 'someone-else', id: 2_000_000_000 });
       expect(smuggled.status).toBe(200);
@@ -247,11 +287,15 @@ describeDatabase('posts service PostgreSQL integration', () => {
     const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
 
     expect(await postsService.get(bobPost.id, aliceId)).toBeUndefined();
-    expect(await postsService.update(bobPost.id, aliceId, { title: 'Stolen' })).toBeUndefined();
+    expect(
+      await postsService.update({ id: bobPost.id, authorId: aliceId, request: { title: 'Stolen' } }),
+    ).toBeUndefined();
     expect(await postsService.delete(bobPost.id, aliceId)).toBe(false);
     expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
 
-    expect(await postsService.update(bobPost.id, bobId, { title: 'Bob updated' })).toMatchObject({
+    expect(
+      await postsService.update({ id: bobPost.id, authorId: bobId, request: { title: 'Bob updated' } }),
+    ).toMatchObject({
       id: bobPost.id,
       authorId: bobId,
       title: 'Bob updated',
