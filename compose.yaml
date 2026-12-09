@@ -24,7 +24,7 @@ services:
       POSTGRES_PASSWORD: localpassword
       POSTGRES_DB: elysium_test
     ports:
-      - '127.0.0.1:${TEST_POSTGRES_PORT:-55434}:5432'
+      - '127.0.0.1:${TEST_POSTGRES_PORT:-0}:5432'
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
