@@ -8,6 +8,7 @@ One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: 
 
 - **Log a thrown 5xx status() with a stack** — `onError` passes the `ElysiaCustomStatusResponse` object to `logger.error`, so the record reads `exception.message: "[object Object]"` with no stack (`packages/backend/src/lib/logger.ts:27`) and the throw site cannot be found. No route throws one today. Next: log an `Error` carrying the status as `cause` for a thrown status.
 - **Treat response-validation failures as 500** — `code === 'VALIDATION'` in `packages/backend/src/app.ts` also matches Elysia's response validation (`error.type === 'response'`), so a route returning a body that breaks its `response` schema answers 400 with the Zod message, even in production, and logs nothing. The typechecker rejects it inside routes. Next: log it and answer the masked 500.
+- **Fix the flaky account-deletion test** — `packages/backend/test/auth-email.integration.test.ts` ('deletes an account…') failed once in CI on #51 with `/delete-user` answering 401 instead of 200, then passed on rerun with no code change. The sign-in before it is not asserted, so a failed sign-in leaves no session cookie and surfaces only as that 401; the random `203.0.113.x` IP can also collide with another test's IP and share its rate-limit bucket. Next: assert the sign-in status and give each test a fixed, distinct IP, then rerun the file until the real failure shows.
 
 ## Later
 
