@@ -84,9 +84,7 @@ function GetStarted() {
             <h2 id="quick-start-title" className="mb-2 text-2xl font-semibold">
               Local setup
             </h2>
-            <p className="mb-6 text-muted-foreground">
-              You need Bun 1.4 or newer and Docker. Just is optional, but gives you the shortest workflow.
-            </p>
+            <p className="mb-6 text-muted-foreground">You need Bun 1.4 or newer and Docker.</p>
             <div className="space-y-8">
               <div>
                 <h3 className="mb-3 font-medium">1. Install and configure</h3>
@@ -102,7 +100,7 @@ cp packages/web/.env.example packages/web/.env`}
 
               <div>
                 <h3 className="mb-3 font-medium">2. Start the complete application</h3>
-                <CodeBlock language="bash">just dev</CodeBlock>
+                <CodeBlock language="bash">bun run dev</CodeBlock>
                 <p className="mt-3 text-sm text-muted-foreground">
                   This starts PostgreSQL, applies migrations, and serves the app at http://localhost:3000. The API is
                   available under /api on the same origin.
@@ -111,7 +109,12 @@ cp packages/web/.env.example packages/web/.env`}
 
               <div>
                 <h3 className="mb-3 font-medium">3. Run the quality gate</h3>
-                <CodeBlock language="bash">just check</CodeBlock>
+                <CodeBlock language="bash">
+                  {`bun run lint
+bun run typecheck
+bun run test
+bun run build`}
+                </CodeBlock>
                 <p className="mt-3 text-sm text-muted-foreground">
                   The same lint, typecheck, tests, and production build run in CI.
                 </p>

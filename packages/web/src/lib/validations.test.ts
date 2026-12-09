@@ -1,5 +1,5 @@
+import { describe, expect, it } from 'bun:test';
 import { passwordSchema, redirectSearchSchema } from '@frontend/lib/validations';
-import { describe, expect, it } from 'vitest';
 
 describe('redirectSearchSchema', () => {
   it('accepts local application paths', () => {

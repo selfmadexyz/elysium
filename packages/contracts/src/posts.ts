@@ -1,19 +1,21 @@
-import { type Static, Type } from '@sinclair/typebox';
+import { z } from 'zod';
 
-export const CreatePostRequestSchema = Type.Object({
-  title: Type.String({ minLength: 1, maxLength: 255 }),
-  body: Type.String({ minLength: 1, maxLength: 20_000 }),
+export const createPostSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(255, 'Title is too long'),
+  body: z.string().min(1, 'Body is required').max(20_000, 'Body is too long'),
 });
 
-export const UpdatePostRequestSchema = Type.Partial(CreatePostRequestSchema, { minProperties: 1 });
+export const updatePostSchema = createPostSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, 'Provide a title or a body');
 
-export const PostResponseSchema = Type.Object({
-  id: Type.Integer(),
-  title: Type.String(),
-  body: Type.String(),
-  authorId: Type.String(),
+export const postSchema = z.object({
+  id: z.int(),
+  title: z.string(),
+  body: z.string(),
+  authorId: z.string(),
 });
 
-export type CreatePostRequest = Static<typeof CreatePostRequestSchema>;
-export type UpdatePostRequest = Static<typeof UpdatePostRequestSchema>;
-export type PostResponse = Static<typeof PostResponseSchema>;
+export type CreatePostRequest = z.infer<typeof createPostSchema>;
+export type UpdatePostRequest = z.infer<typeof updatePostSchema>;
+export type PostResponse = z.infer<typeof postSchema>;

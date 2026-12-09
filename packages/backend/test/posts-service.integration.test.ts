@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { app } from '@backend/app';
 import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
-import { NotFoundError, ServerError } from '@backend/lib/errors';
 import { auth } from '@backend/modules/auth/auth';
 import { authMiddleware } from '@backend/modules/auth/middleware';
 import { postsService } from '@backend/modules/posts/service';
@@ -61,7 +60,7 @@ describeDatabase('posts service PostgreSQL integration', () => {
     expect(await postsService.list(aliceId, { limit: 21, offset: 40 })).toEqual([]);
   });
 
-  it('rejects fractional pagination and post IDs at the authenticated HTTP boundary', async () => {
+  it("enforces the contract limits and hides other authors' posts at the authenticated HTTP boundary, so a bad request answers 400 and a foreign post 404", async () => {
     const email = `posts-http-${testId}@example.com`;
     const credentials = { email, password: 'pagination-test-password-42', name: 'Pagination tester' };
     const request = (path: string, init?: RequestInit) =>
@@ -109,6 +108,122 @@ describeDatabase('posts service PostgreSQL integration', () => {
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({ error: 'Validation Error' });
       }
+      for (const [method, path] of [
+        ['GET', '/posts/0'],
+        ['GET', '/posts/abc'],
+        ['PUT', '/posts/2147483648'],
+        ['DELETE', '/posts/2147483648'],
+      ] as const) {
+        const invalidId = await request(path, {
+          method,
+          headers: { ...headers, Cookie: cookie },
+          body: method === 'PUT' ? JSON.stringify({ title: 'Valid title' }) : undefined,
+        });
+        expect(invalidId.status).toBe(400);
+        expect(await invalidId.json()).toEqual({
+          error: 'Validation Error',
+          message: 'Invalid post ID',
+          details: expect.any(Array),
+        });
+      }
+
+      const createPost = (body: unknown) =>
+        request('/posts/', {
+          method: 'POST',
+          headers: { ...headers, Cookie: cookie },
+          body: JSON.stringify(body),
+        });
+      const tooLong = await createPost({ title: 'Too long', body: 'a'.repeat(20_001) });
+      expect(tooLong.status).toBe(400);
+      expect(await tooLong.json()).toMatchObject({ error: 'Validation Error', message: 'Body is too long' });
+      const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
+      expect(longest.status).toBe(200);
+      const longestPost = (await longest.json()) as { id: number; body: string };
+      expect(longestPost.body).toHaveLength(20_000);
+
+      const ownPath = `/posts/${longestPost.id}`;
+      const ownHeaders = { ...headers, Cookie: cookie };
+      const ownRead = await request(ownPath, { headers: ownHeaders });
+      expect(ownRead.status).toBe(200);
+      expect(await ownRead.json()).toMatchObject({ id: longestPost.id, title: 'Longest' });
+      const ownUpdate = await request(ownPath, {
+        method: 'PUT',
+        headers: ownHeaders,
+        body: JSON.stringify({ title: 'Renamed' }),
+      });
+      expect(ownUpdate.status).toBe(200);
+      expect(await ownUpdate.json()).toMatchObject({ id: longestPost.id, title: 'Renamed' });
+      const ownDelete = await request(ownPath, { method: 'DELETE', headers: ownHeaders });
+      expect(ownDelete.status).toBe(200);
+      expect(await ownDelete.json()).toEqual({ success: true });
+      const postNotFound = { error: 'Not Found', message: 'Post not found' };
+      const deletedRead = await request(ownPath, { headers: ownHeaders });
+      expect(deletedRead.status).toBe(404);
+      expect(await deletedRead.json()).toEqual(postNotFound);
+
+      await seedUsers();
+      const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
+      for (const init of [{}, { method: 'PUT', body: JSON.stringify({ title: 'Stolen' }) }, { method: 'DELETE' }]) {
+        const response = await request(`/posts/${bobPost.id}`, { ...init, headers: { ...headers, Cookie: cookie } });
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual(postNotFound);
+      }
+      expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
+    } finally {
+      await db.delete(table.user).where(eq(table.user.email, email));
+    }
+  });
+
+  it('ignores authorId and id in a request body, so a caller can neither pick the author nor the row it writes', async () => {
+    const email = `posts-smuggle-${testId}@example.com`;
+    const credentials = { email, password: 'smuggling-test-password-42', name: 'Smuggling tester' };
+    const request = (path: string, init?: RequestInit) =>
+      app.handle(new Request(`http://localhost:3001/api${path}`, init));
+    const headers = {
+      'Content-Type': 'application/json',
+      Origin: 'http://localhost:3000',
+      'X-Forwarded-For': `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
+    };
+
+    try {
+      const signUp = await request('/auth/sign-up/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(credentials),
+      });
+      expect(signUp.status).toBe(200);
+      await db.update(table.user).set({ emailVerified: true }).where(eq(table.user.email, email));
+      const signIn = await request('/auth/sign-in/email', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(credentials),
+      });
+      expect(signIn.status).toBe(200);
+      const cookie = signIn.headers
+        .getSetCookie()
+        .map((value) => value.split(';')[0])
+        .join('; ');
+      expect(cookie).toContain('session_token=');
+      const createPost = (body: unknown) =>
+        request('/posts/', {
+          method: 'POST',
+          headers: { ...headers, Cookie: cookie },
+          body: JSON.stringify(body),
+        });
+      const [signedInUser] = await db.select().from(table.user).where(eq(table.user.email, email));
+      const smuggled = await createPost({ title: 'Mine', body: 'Body', authorId: 'someone-else', id: 2_000_000_000 });
+      expect(smuggled.status).toBe(200);
+      const created = (await smuggled.json()) as { id: number; authorId: string };
+      expect(created.authorId).toBe(signedInUser?.id ?? '');
+      expect(created.id).not.toBe(2_000_000_000);
+      const moved = await request(`/posts/${created.id}`, {
+        method: 'PUT',
+        headers: { ...headers, Cookie: cookie },
+        body: JSON.stringify({ title: 'Still mine', authorId: 'someone-else' }),
+      });
+      expect(moved.status).toBe(200);
+      const [stored] = await db.select().from(table.postsTable).where(eq(table.postsTable.id, created.id));
+      expect(stored).toMatchObject({ title: 'Still mine', authorId: signedInUser?.id ?? '' });
     } finally {
       await db.delete(table.user).where(eq(table.user.email, email));
     }
@@ -171,18 +286,22 @@ describeDatabase('posts service PostgreSQL integration', () => {
     await seedUsers();
     const bobPost = await postsService.create(bobId, { title: 'Bob post', body: 'Bob body' });
 
-    await expect(postsService.get(bobPost.id, aliceId)).rejects.toBeInstanceOf(NotFoundError);
-    await expect(postsService.update(bobPost.id, aliceId, { title: 'Stolen' })).rejects.toBeInstanceOf(NotFoundError);
-    await expect(postsService.delete(bobPost.id, aliceId)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await postsService.get(bobPost.id, aliceId)).toBeUndefined();
+    expect(
+      await postsService.update({ id: bobPost.id, authorId: aliceId, request: { title: 'Stolen' } }),
+    ).toBeUndefined();
+    expect(await postsService.delete(bobPost.id, aliceId)).toBe(false);
     expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
 
-    expect(await postsService.update(bobPost.id, bobId, { title: 'Bob updated' })).toMatchObject({
+    expect(
+      await postsService.update({ id: bobPost.id, authorId: bobId, request: { title: 'Bob updated' } }),
+    ).toMatchObject({
       id: bobPost.id,
       authorId: bobId,
       title: 'Bob updated',
     });
-    await postsService.delete(bobPost.id, bobId);
-    await expect(postsService.get(bobPost.id, bobId)).rejects.toBeInstanceOf(NotFoundError);
+    expect(await postsService.delete(bobPost.id, bobId)).toBe(true);
+    expect(await postsService.get(bobPost.id, bobId)).toBeUndefined();
   });
 
   it('propagates unexpected database errors without wrapping them', async () => {
@@ -192,6 +311,6 @@ describeDatabase('posts service PostgreSQL integration', () => {
       .catch((cause: unknown) => cause);
 
     expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(ServerError);
+    expect((error as Error).cause).toMatchObject({ code: '22001' });
   });
 });

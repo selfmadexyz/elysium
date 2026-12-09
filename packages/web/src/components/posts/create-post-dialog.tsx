@@ -1,3 +1,4 @@
+import { createPostSchema } from '@elysium/contracts/posts';
 import { Button } from '@frontend/components/ui/button';
 import {
   Dialog,
@@ -11,8 +12,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@frontend/components/
 import { Input } from '@frontend/components/ui/input';
 import { Spinner } from '@frontend/components/ui/spinner';
 import { Textarea } from '@frontend/components/ui/textarea';
-import { useCreatePost } from '@frontend/hooks/use-create-post';
-import { postSchema } from '@frontend/lib/validations';
+import { useCreatePost } from '@frontend/hooks/posts';
 import { useForm } from '@tanstack/react-form';
 
 type CreatePostDialogProps = {
@@ -30,13 +30,16 @@ export function CreatePostDialog({ open, onOpenChange, onCreated }: CreatePostDi
       body: '',
     },
     validators: {
-      onChange: postSchema,
+      onChange: createPostSchema,
     },
-    onSubmit: async ({ value }) => {
-      await createPost.mutateAsync(value);
-      onCreated?.();
-      onOpenChange(false);
-      form.reset();
+    onSubmit: ({ value }) => {
+      createPost.mutate(value, {
+        onSuccess: () => {
+          onCreated?.();
+          onOpenChange(false);
+          form.reset();
+        },
+      });
     },
   });
 
@@ -85,6 +88,7 @@ export function CreatePostDialog({ open, onOpenChange, onCreated }: CreatePostDi
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={field.name}>Body</FieldLabel>
                     <Textarea
+                      className="max-h-64"
                       id={field.name}
                       name={field.name}
                       value={field.state.value}

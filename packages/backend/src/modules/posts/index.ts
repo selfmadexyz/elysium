@@ -1,8 +1,12 @@
 import { CommonModel } from '@backend/lib/models';
 import { authMiddleware } from '@backend/modules/auth/middleware';
-import { listPostsQuery, PostModel } from '@backend/modules/posts/model';
+import { listPostsQuery, PostModel, postIdParams } from '@backend/modules/posts/model';
 import { postsService } from '@backend/modules/posts/service';
-import { Elysia, t } from 'elysia';
+import { postSchema } from '@elysium/contracts/posts';
+import { Elysia } from 'elysia';
+import { z } from 'zod';
+
+const postNotFound = { error: 'Not Found', message: 'Post not found' };
 
 export const posts = new Elysia({
   name: 'posts',
@@ -25,7 +29,7 @@ export const posts = new Elysia({
         summary: 'List your posts',
       },
       response: {
-        200: t.Array(t.Ref('post')),
+        200: z.array(postSchema),
         400: 'error',
         401: 'error',
         500: 'error',
@@ -34,24 +38,17 @@ export const posts = new Elysia({
   )
   .get(
     '/:id',
-    async ({ params, user }) => {
-      return await postsService.get(params.id, user.id);
+    async ({ params, user, status }) => {
+      return (await postsService.get(params.id, user.id)) ?? status(404, postNotFound);
     },
     {
       auth: true,
-      params: t.Object({
-        id: t.Numeric({
-          minimum: 1,
-          maximum: 2_147_483_647,
-          multipleOf: 1,
-          error: 'Invalid post ID',
-        }),
-      }),
+      params: postIdParams,
       detail: {
         description: 'Get a post by ID',
       },
       response: {
-        200: t.Ref('post'),
+        200: 'post',
         400: 'error',
         401: 'error',
         404: 'error',
@@ -80,25 +77,20 @@ export const posts = new Elysia({
   )
   .put(
     '/:id',
-    async ({ params, body, user }) => {
-      return await postsService.update(params.id, user.id, body);
+    async ({ params, body, user, status }) => {
+      return (
+        (await postsService.update({ id: params.id, authorId: user.id, request: body })) ?? status(404, postNotFound)
+      );
     },
     {
       auth: true,
-      params: t.Object({
-        id: t.Numeric({
-          minimum: 1,
-          maximum: 2_147_483_647,
-          multipleOf: 1,
-          error: 'Invalid post ID',
-        }),
-      }),
+      params: postIdParams,
       body: 'post.update',
       detail: {
         description: 'Update an existing post (requires authentication)',
       },
       response: {
-        200: t.Ref('post'),
+        200: 'post',
         400: 'error',
         401: 'error',
         404: 'error',
@@ -108,27 +100,18 @@ export const posts = new Elysia({
   )
   .delete(
     '/:id',
-    async ({ params, user }) => {
-      await postsService.delete(params.id, user.id);
+    async ({ params, user, status }) => {
+      if (!(await postsService.delete(params.id, user.id))) return status(404, postNotFound);
       return { success: true };
     },
     {
       auth: true,
-      params: t.Object({
-        id: t.Numeric({
-          minimum: 1,
-          maximum: 2_147_483_647,
-          multipleOf: 1,
-          error: 'Invalid post ID',
-        }),
-      }),
+      params: postIdParams,
       detail: {
         description: 'Delete a post (requires authentication)',
       },
       response: {
-        200: t.Object({
-          success: t.Boolean(),
-        }),
+        200: z.object({ success: z.boolean() }),
         400: 'error',
         401: 'error',
         404: 'error',

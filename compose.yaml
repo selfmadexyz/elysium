@@ -16,6 +16,24 @@ services:
       retries: 15
       start_period: 5s
 
+  postgres-test:
+    profiles: [test]
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: localpassword
+      POSTGRES_DB: elysium_test
+    ports:
+      - '127.0.0.1:${TEST_POSTGRES_PORT:-0}:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready --host 127.0.0.1 --username "$$POSTGRES_USER" --dbname "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
+
   migrate:
     profiles: [tools]
     image: ${MIGRATION_IMAGE:-elysium-migrate:local}
