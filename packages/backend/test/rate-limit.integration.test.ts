@@ -7,7 +7,7 @@ import { testClientIp } from './client-ip';
 
 const runDatabaseTests = process.env.RUN_DATABASE_TESTS === '1';
 const describeDatabase = runDatabaseTests ? describe : describe.skip;
-const ip = testClientIp();
+const ip = `192.0.2.${Math.floor(Math.random() * 250) + 1}`;
 const otherIp = testClientIp();
 const testId = crypto.randomUUID();
 const staleKey = `rate-limit-test-stale-${testId}`;
