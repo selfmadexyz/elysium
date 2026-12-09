@@ -33,10 +33,16 @@ export function EditPostDialog({ open, onOpenChange, post }: EditPostDialogProps
     validators: {
       onChange: createPostSchema,
     },
-    onSubmit: async ({ value }) => {
-      await updatePost.mutateAsync({ id: post.id, ...value });
-      onOpenChange(false);
-      form.reset();
+    onSubmit: ({ value }) => {
+      updatePost.mutate(
+        { id: post.id, ...value },
+        {
+          onSuccess: () => {
+            onOpenChange(false);
+            form.reset();
+          },
+        },
+      );
     },
   });
 
