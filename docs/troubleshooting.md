@@ -70,7 +70,7 @@ Ordinary backend tests skip database integration cases. To create a disposable `
 bun run test:integration
 ```
 
-It uses host port `55434`. Override an occupied port with `TEST_POSTGRES_PORT=55435 bun run test:integration`. With `RUN_DATABASE_TESTS=1`, tests refuse databases not named exactly `elysium_test`. The preload supplies deterministic test configuration without overwriting a CI-supplied database URL.
+Each run starts its own Compose project on a free host port and removes only that project's database on exit, so two runs can overlap. Pin the port with `TEST_POSTGRES_PORT=55435 bun run test:integration`. With `RUN_DATABASE_TESTS=1`, tests refuse databases not named exactly `elysium_test`. The preload supplies deterministic test configuration without overwriting a CI-supplied database URL.
 
 Browser tests need a build, Chromium and a migrated disposable database:
 
@@ -84,6 +84,6 @@ Create/migrate that test database separately; `bun run dev` prepares `myapp`, an
 
 ## Port conflicts
 
-Defaults are web `3000`, standalone development API `3001`, local PostgreSQL `5434` and integration PostgreSQL `55434`. `POSTGRES_PORT` changes the Compose host port; update the backend database URL accordingly. `TEST_POSTGRES_PORT` changes integration-test mapping.
+Defaults are web `3000`, standalone development API `3001`, local PostgreSQL `5434`; integration PostgreSQL takes a free port. `POSTGRES_PORT` changes the Compose host port; update the backend database URL accordingly. `TEST_POSTGRES_PORT` pins the integration-test port.
 
 If you change the public web origin, also update `APP_URL`, `BETTER_AUTH_URL`, build-time `VITE_SITE_URL` and the registered OAuth callback.
