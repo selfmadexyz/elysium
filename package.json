@@ -14,7 +14,7 @@
     "nanoid": "5.1.16",
     "picomatch": "4.0.7",
     "postcss": "8.5.28",
-    "vite": "8.3.3",
+    "vite": "8.3.7",
     "seroval": "1.7.6",
     "source-map-js": "1.2.2"
   },
@@ -42,7 +42,7 @@
     "hooks": "git config core.hooksPath .githooks",
     "lint:comments": "bun scripts/check-comments.ts",
     "typecheck:harness": "bun check --no-script -p tsconfig.harness.json",
-    "test:harness": "bun test scripts/check-comments.test.ts",
+    "test:harness": "bun test scripts/*.test.ts",
     "test:integration": "bash scripts/test-integration.sh",
     "test:e2e": "playwright test"
   },

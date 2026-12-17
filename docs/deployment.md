@@ -11,7 +11,9 @@ Run one TanStack Start/Nitro web service with its embedded Elysia `/api/*` handl
 | `elysium-web` | Bun web/API server, non-root user, port 3000 |
 | `elysium-migrate` | One-shot Drizzle migration runner |
 
-CI builds and smokes both images after all five validation jobs pass, then publishes the exact saved/tested artifacts only on `main` pushes. Production publication requires repository variable `PUBLIC_APP_URL`, passed to the build as `VITE_SITE_URL`. The jobs are listed in `.github/workflows/ci.yml` and `docker.yml`; image publication does not deploy an application.
+After all five validation jobs pass, CI builds and smoke-tests both images on pull requests, manual runs and pushes to `main`. Only the web build receives the repository variable `PUBLIC_APP_URL` as `VITE_SITE_URL`. Without it, the web build uses the Dockerfile default of `http://localhost:3000` for testing.
+
+To enable GHCR publication, set `PUBLIC_APP_URL` to the canonical production origin, for example `https://app.example.com`. On pushes to `main` without this variable, CI skips release archives and publication and explains why in the web job summary. With the variable set, each successful smoke test saves its image on pushes to `main`. Publication waits for both tests to pass and uses those exact archives. Publishing images does not deploy the application.
 
 Canonical and social URLs are compiled into the web artifact:
 
@@ -111,4 +113,4 @@ These settings live on GitHub, not in the checkout, so no file here proves they 
 - Branch ruleset on `main`: require PRs, the five validation jobs (`lint`, `audit`, `test-backend`, `test-web`, `test-e2e`), the image jobs, resolved conversations and human approvals as appropriate. Run the workflow once first so GitHub discovers the exact check names, including the reusable workflow's nested image jobs; there is no aggregate gate job. Add CODEOWNERS only once maintainers are known.
 - Reviewers: Copilot code review or a Claude reviewer integration is not enabled by these files and no API key is committed. Give each one `REVIEW.md` as its checklist.
 - Dependabot (`.github/dependabot.yml`) opens Bun and GitHub Actions updates; they need review and passing checks, and auto-merge is not enabled.
-- Fork PRs run CI without GHCR credentials; only pushes to `main` log in and publish.
+- Pull requests and manual runs only validate images. Only pushes to `main` with `PUBLIC_APP_URL` configured can log in and publish.
