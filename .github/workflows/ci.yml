@@ -139,3 +139,5 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/docker.yml
+    with:
+      publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLIC_APP_URL != '' }}
