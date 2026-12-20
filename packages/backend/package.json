@@ -1,6 +1,11 @@
 {
   "name": "@elysium/backend",
   "version": "1.0.50",
+  "exports": {
+    "./app": {
+      "types": "./src/app-type.ts"
+    }
+  },
   "scripts": {
     "test": "bun test --preload ./test/setup.ts",
     "dev": "bun run --watch src/index.ts",

@@ -106,7 +106,7 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "@backend/app": {
+                  "@elysium/backend/app": {
                     "message": "The web imports only the App type from the backend; runtime backend code must not reach the browser bundle.",
                     "allowImportNames": ["App"]
                   }
@@ -115,12 +115,12 @@
                   {
                     "group": [
                       "@backend/**",
-                      "!@backend/app",
                       "@elysium/backend",
                       "@elysium/backend/**",
-                      "**/backend/**"
+                      "**/backend/**",
+                      "!@elysium/backend/app"
                     ],
-                    "message": "The web imports only the App type from @backend/app."
+                    "message": "The web imports only the App type from @elysium/backend/app."
                   }
                 ]
               }
