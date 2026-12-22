@@ -9,7 +9,7 @@ import { ThemeProvider } from 'next-themes';
 import type { ReactNode } from 'react';
 
 const defaultSeo = seo({
-  title: 'Elysium — Bun-first full-stack starter',
+  title: 'Rune — Bun-first full-stack starter',
   description: 'A typed Bun starter with TanStack Start, Elysia, Better Auth, Drizzle, and PostgreSQL.',
 });
 

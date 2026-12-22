@@ -1,4 +1,4 @@
-# Elysium — agent instructions
+# Rune — agent instructions
 
 Full-stack Bun starter: a React 19 / TanStack Start app rendered by Nitro, with an Elysia `/api` served from the same process, Better Auth sessions (email + Google) and PostgreSQL through Drizzle. It ships one feature, private per-user posts, and publishes two Docker images (web runtime and one-shot migrate). Read by Claude Code (through `CLAUDE.md`), Copilot code review and other agents. Personal setup (local paths, worktrees, preferences) goes in a gitignored `CLAUDE.local.md`.
 
@@ -84,7 +84,7 @@ Path-scoped rules live in [.github/instructions/react.instructions.md](.github/i
 
 ## Tooling and CI
 
-The shipkit skills read their commands from this section; keep every line accurate.
+The Forge skills read their commands from this section; keep every line accurate.
 
 - After cloning, `bun run hooks` once installs the pre-push hook (`.githooks/`: lint, typecheck, harness tests, comment check). `git push --no-verify` skips it; CI is the gate.
 - Default branch: `main`.
@@ -102,10 +102,10 @@ The shipkit skills read their commands from this section; keep every line accura
 - One concern per PR: small diff, short human-readable body; unrelated fixes go in their own PR. Conventional titles and commits (`feat(web): …`, `fix(api): …`, `chore(ci): …`), in English.
 - Never push to a merged PR's branch: check `gh pr view` first, and move follow-ups to a new PR from the default branch.
 - Branches: `feat/…`, `fix/…`, `chore/…`, named after the change.
-- Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the shipkit plugin, through `/shipkit:start`: plan, design check when the change sets a pattern, one approval, code, then `/shipkit:ship-pr`, `/shipkit:watch-pr` and `/shipkit:learn`.
+- Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the Forge plugin, through `/forge:start`: plan, design check when the change sets a pattern, one approval, code, then `/forge:ship-pr`, `/forge:watch-pr` and `/forge:learn`.
 - Deferred or unrelated findings go in `BACKLOG.md` (Now / Next / Later / Ideas), not in the PR.
-- Skills (shipkit plugin, enabled in `.claude/settings.json`): `/shipkit:start`, `/shipkit:ship-pr`, `/shipkit:watch-pr`, `/shipkit:learn`, `/shipkit:design-critic`. It comes from a private marketplace: without access, Claude Code's install offer fails and nothing else changes. `.claude/settings.json` also denies agent reads of `.env` files. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
-- A mistake caught twice becomes a test, a lint rule or one bullet here or in `.github/instructions/` (`/shipkit:learn`), never a comment.
+- Skills (Forge plugin, enabled in `.claude/settings.json`): `/forge:start`, `/forge:ship-pr`, `/forge:watch-pr`, `/forge:learn`, `/forge:design-critic`. It comes from a private marketplace: without access, Claude Code's install offer fails and nothing else changes. `.claude/settings.json` also denies agent reads of `.env` files. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
+- A mistake caught twice becomes a test, a lint rule or one bullet here or in `.github/instructions/` (`/forge:learn`), never a comment.
 - Review checklist and risk tiers: [REVIEW.md](REVIEW.md). GitHub settings outside the checkout: [docs/deployment.md](docs/deployment.md#github-setup).
 
 ## Done means
