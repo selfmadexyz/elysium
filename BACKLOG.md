@@ -1,6 +1,6 @@
 # Backlog
 
-One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: <first concrete action>.` `/shipkit:start` takes entries from "Now" and marks the one in progress. `/shipkit:ship-pr` deletes it in the PR's commit when this file is committed (it disappears at merge), or marks it with the PR number when it is gitignored (`/shipkit:start` prunes it once the PR is merged).
+One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: <first concrete action>.` `/forge:start` takes entries from "Now" and marks the one in progress. `/forge:ship-pr` deletes it in the PR's commit when this file is committed (it disappears at merge), or marks it with the PR number when it is gitignored (`/forge:start` prunes it once the PR is merged).
 
 ## Now
 
@@ -15,6 +15,6 @@ One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: 
 - **Turn on GitHub reviewers and required checks** — instruction files alone do not activate Copilot code review, Claude Code Review or branch protection on `main` (see `docs/deployment.md#github-setup`). Next: configure the reviewer integrations and a ruleset requiring the CI jobs.
 - **Define hosting and rollback** — there is no staging or production target, so deploy hooks and release promotion have nothing to point at. Next: choose the hosting platform and write its migration order and rollback steps.
 - **Share the password length limits** — 14–128 characters is written twice, in `packages/web/src/lib/validations.ts` (`passwordSchema`) and `packages/backend/src/modules/auth/auth.ts` (`minPasswordLength`, `maxPasswordLength`), so the form and Better Auth can drift apart. Next: export the two limits from `packages/contracts` and read them in both places.
-- **Pin the shipkit plugin version** — `.claude/settings.json` enables `selfmadexyz/shipkit` unpinned, so a shipkit release changes how agents commit and push here with no diff in this repo. Next: pin the marketplace source to a tag once shipkit publishes tagged releases.
+- **Pin the Forge plugin version** — `.claude/settings.json` enables the plugin without a version pin, so a Forge release changes how agents commit and push here with no diff in this repo. Next: pin the marketplace source to a tag once Forge publishes tagged releases.
 
 ## Ideas

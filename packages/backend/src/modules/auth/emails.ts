@@ -1,6 +1,6 @@
 import type { Email } from '@backend/lib/email';
 
-const appName = 'Elysium';
+const appName = 'Rune';
 
 const escapeHtml = (value: string) =>
   value.replace(

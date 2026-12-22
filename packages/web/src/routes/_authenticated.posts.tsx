@@ -12,8 +12,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 
 const metadata = seo({
-  title: 'Posts — Elysium',
-  description: 'Manage your private posts in Elysium.',
+  title: 'Posts — Rune',
+  description: 'Manage your private posts in Rune.',
   path: '/posts',
 });
 

@@ -1,8 +1,15 @@
-# Elysium
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/banner.webp">
+  <img src="./assets/banner.gif" width="100%" alt="Rune — React and Elysia on Bun.">
+</picture>
+
+# Rune
 
 A Bun-first TypeScript starter with React 19, TanStack Start/Query/Form, Elysia, Better Auth, Drizzle and PostgreSQL. Public pages generate HTML for SEO; private screens can stay client-rendered. One server serves the web application and `/api/*` on the same origin.
 
 The posts example provides authenticated, owner-scoped CRUD. Replace its domain and branding for your product; tenant permissions, email delivery, abuse controls and production operations remain application work.
+
+Rune was originally published as Elysium. Existing installations keep their `@elysium/*` packages, container image names, PostgreSQL volume and telemetry service name.
 
 ## Quick start
 

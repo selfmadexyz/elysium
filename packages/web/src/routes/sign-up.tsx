@@ -21,8 +21,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 const metadata = seo({
-  title: 'Create an account — Elysium',
-  description: 'Create your Elysium account.',
+  title: 'Create an account — Rune',
+  description: 'Create your Rune account.',
   path: '/sign-up',
 });
 
