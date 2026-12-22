@@ -60,7 +60,7 @@ function Index() {
                 render={
                   <a
                     aria-label="View on GitHub"
-                    href="https://github.com/selfmadexyz/elysium"
+                    href="https://github.com/selfmadexyz/rune"
                     target="_blank"
                     rel="noopener noreferrer"
                   />

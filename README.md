@@ -16,8 +16,8 @@ Rune was originally published as Elysium. Existing installations keep their `@el
 Install [Bun 1.4.4](https://bun.sh/), [Docker with Compose v2](https://docs.docker.com/get-docker/) and OpenSSL, then start Docker.
 
 ```bash
-git clone https://github.com/selfmadexyz/elysium.git
-cd elysium
+git clone https://github.com/selfmadexyz/rune.git
+cd rune
 bun install --frozen-lockfile
 bun run hooks
 cp packages/backend/.env.example packages/backend/.env
