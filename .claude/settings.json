@@ -5,7 +5,7 @@
   },
   "extraKnownMarketplaces": {
     "forge": {
-      "source": { "source": "github", "repo": "selfmadexyz/shipkit" }
+      "source": { "source": "github", "repo": "selfmadexyz/forge" }
     }
   },
   "enabledPlugins": {
