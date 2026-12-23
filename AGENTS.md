@@ -26,7 +26,7 @@ Before every commit, and before every push that answers a review: list the comme
 | `e2e/` | — | 3100 (built Nitro server) | Playwright smoke and authenticated flows |
 | `scripts/`, `.githooks/` | — | — | Comment check, pre-push hook, image smoke |
 
-Stack: Bun 1.4.4 workspaces, TypeScript, React 19, TanStack Start/Router/Query/Form, Vite + Nitro, Tailwind + Base UI (`src/components/ui/`), Elysia + Zod + Eden, Better Auth, Drizzle + PostgreSQL 17, Biome, Bun test (backend, web, harness), Playwright (e2e).
+Stack: Bun 1.5.0 workspaces, TypeScript, React 19, TanStack Start/Router/Query/Form, Vite + Nitro, Tailwind + Base UI (`src/components/ui/`), Elysia + Zod + Eden, Better Auth, Drizzle + PostgreSQL 17, Biome, Bun test (backend, web, harness), Playwright (e2e).
 
 ## Data
 

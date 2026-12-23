@@ -34,7 +34,7 @@ export type PostResponse = Treaty.Data<typeof client.api.posts.get>[number];
 
 ## Quick start
 
-Install [Bun 1.4.4](https://bun.sh/), [Docker with Compose v2](https://docs.docker.com/get-docker/) and OpenSSL. Start Docker, then run these commands in Bash.
+Install [Bun 1.5.0](https://bun.sh/), [Docker with Compose v2](https://docs.docker.com/get-docker/) and OpenSSL. Start Docker, then run these commands in Bash.
 
 ```bash
 git clone https://github.com/selfmadexyz/rune.git
