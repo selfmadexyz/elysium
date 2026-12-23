@@ -22,7 +22,7 @@ Before every commit, and before every push that answers a review: list the comme
 | --- | --- | --- | --- |
 | `packages/web` | `@frontend/*` | 3000 (`vite dev`) | TanStack Start file routes, React pages, Query hooks, Nitro SSR; `/api/*` is dispatched to Elysia by `src/routes/api.$.ts` |
 | `packages/backend` | `@backend/*` | 3001 (`dev:backend`, standalone) | Elysia app, Better Auth, Drizzle schema/migrations, feature services |
-| `packages/contracts` | `@elysium/contracts/*` | — | Browser-safe Zod request/response schemas, shared by the API, Eden and forms |
+| `packages/contracts` | `@elysium/contracts/*` | — | Browser-safe Zod request schemas shared by Elysia and forms |
 | `e2e/` | — | 3100 (built Nitro server) | Playwright smoke and authenticated flows |
 | `scripts/`, `.githooks/` | — | — | Comment check, pre-push hook, image smoke |
 
@@ -41,7 +41,8 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 
 ### Type contracts
 
-- API request/response shapes live in `packages/contracts/src/<feature>.ts` as Zod schemas plus `z.infer` types; the backend registers them as Elysia models in `model.ts`, the web forms validate with the same schemas and import the types from `@elysium/contracts/*`. A limit is changed there only, never copied into a form.
+- Write requests live in `packages/contracts/src/<feature>.ts` as Zod schemas and inferred types. Register them in the backend model and reuse them in forms. Change each input limit there only.
+- For row-backed responses, derive the Zod schema in the backend feature's `model.ts` with `createSelectSchema` from `drizzle-zod`. Pick the public fields explicitly and project those columns in the service. Infer web types from Eden with `Treaty.Data` in the feature hook. Keep database code out of shared contracts and the browser.
 - Backend-only validation (query params, pagination) lives in the feature's `model.ts`; HTTP wiring in `index.ts`; queries and business rules in `service.ts`.
 - Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not widen a route with `z.any()`/`z.unknown()` schemas or bypass it with raw `fetch`.
 - DB shapes live in `backend/src/database/schema.ts`. A schema change ships a generated migration (`bun run db:generate`) in `packages/backend/drizzle/`; never edit an applied migration or run `db:push` against a shared database. The PR says how the change behaves with old rows and whether a revert is safe.

@@ -4,6 +4,7 @@ import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
 import { auth } from '@backend/modules/auth/auth';
 import { authMiddleware } from '@backend/modules/auth/middleware';
+import type { PostResponse } from '@backend/modules/posts/model';
 import { postsService } from '@backend/modules/posts/service';
 import { eq, inArray } from 'drizzle-orm';
 import { Elysia } from 'elysia';
@@ -139,21 +140,29 @@ describeDatabase('posts service PostgreSQL integration', () => {
       expect(await tooLong.json()).toMatchObject({ error: 'Validation Error', message: 'Body is too long' });
       const longest = await createPost({ title: 'Longest', body: 'a'.repeat(20_000) });
       expect(longest.status).toBe(200);
-      const longestPost = (await longest.json()) as { id: number; body: string };
-      expect(longestPost.body).toHaveLength(20_000);
+      const longestPost = (await longest.json()) as PostResponse;
+      expect(longestPost).toEqual({
+        id: expect.any(Number),
+        title: 'Longest',
+        body: 'a'.repeat(20_000),
+        authorId: expect.any(String),
+      });
 
       const ownPath = `/posts/${longestPost.id}`;
       const ownHeaders = { ...headers, Cookie: cookie };
+      const ownList = await request('/posts/', { headers: ownHeaders });
+      expect(ownList.status).toBe(200);
+      expect(await ownList.json()).toEqual([longestPost]);
       const ownRead = await request(ownPath, { headers: ownHeaders });
       expect(ownRead.status).toBe(200);
-      expect(await ownRead.json()).toMatchObject({ id: longestPost.id, title: 'Longest' });
+      expect(await ownRead.json()).toEqual(longestPost);
       const ownUpdate = await request(ownPath, {
         method: 'PUT',
         headers: ownHeaders,
         body: JSON.stringify({ title: 'Renamed' }),
       });
       expect(ownUpdate.status).toBe(200);
-      expect(await ownUpdate.json()).toMatchObject({ id: longestPost.id, title: 'Renamed' });
+      expect(await ownUpdate.json()).toEqual({ ...longestPost, title: 'Renamed' });
       const ownDelete = await request(ownPath, { method: 'DELETE', headers: ownHeaders });
       expect(ownDelete.status).toBe(200);
       expect(await ownDelete.json()).toEqual({ success: true });
@@ -294,12 +303,11 @@ describeDatabase('posts service PostgreSQL integration', () => {
     expect(await postsService.delete(bobPost.id, aliceId)).toBe(false);
     expect(await postsService.get(bobPost.id, bobId)).toEqual(bobPost);
 
-    expect(
-      await postsService.update({ id: bobPost.id, authorId: bobId, request: { title: 'Bob updated' } }),
-    ).toMatchObject({
+    expect(await postsService.update({ id: bobPost.id, authorId: bobId, request: { title: 'Bob updated' } })).toEqual({
       id: bobPost.id,
       authorId: bobId,
       title: 'Bob updated',
+      body: 'Bob body',
     });
     expect(await postsService.delete(bobPost.id, bobId)).toBe(true);
     expect(await postsService.get(bobPost.id, bobId)).toBeUndefined();

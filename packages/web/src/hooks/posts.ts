@@ -1,9 +1,12 @@
+import type { Treaty } from '@elysiajs/eden';
 import type { CreatePostRequest, UpdatePostRequest } from '@elysium/contracts/posts';
 import { unwrap } from '@frontend/lib/api';
 import { client } from '@frontend/lib/client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 const POSTS_PAGE_SIZE = 20;
+
+export type PostResponse = Treaty.Data<typeof client.api.posts.get>[number];
 
 export function usePosts(page = 0) {
   return useQuery({
