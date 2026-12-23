@@ -1,15 +1,22 @@
 import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
-import type { ListPostsQuery } from '@backend/modules/posts/model';
-import type { CreatePostRequest, PostResponse, UpdatePostRequest } from '@elysium/contracts/posts';
+import type { ListPostsQuery, PostResponse } from '@backend/modules/posts/model';
+import type { CreatePostRequest, UpdatePostRequest } from '@elysium/contracts/posts';
 import { and, desc, eq } from 'drizzle-orm';
 
 type UpdatePostArgs = { id: number; authorId: string; request: UpdatePostRequest };
 
+const postColumns = {
+  id: table.postsTable.id,
+  title: table.postsTable.title,
+  body: table.postsTable.body,
+  authorId: table.postsTable.authorId,
+} satisfies Pick<typeof table.postsTable, keyof PostResponse>;
+
 export const postsService = {
   async list(authorId: string, pagination: ListPostsQuery = {}): Promise<PostResponse[]> {
     return db
-      .select()
+      .select(postColumns)
       .from(table.postsTable)
       .where(eq(table.postsTable.authorId, authorId))
       .orderBy(desc(table.postsTable.id))
@@ -19,7 +26,7 @@ export const postsService = {
 
   async get(id: number, authorId: string): Promise<PostResponse | undefined> {
     const [post] = await db
-      .select()
+      .select(postColumns)
       .from(table.postsTable)
       .where(and(eq(table.postsTable.id, id), eq(table.postsTable.authorId, authorId)))
       .limit(1);
@@ -30,7 +37,7 @@ export const postsService = {
     const [post] = await db
       .insert(table.postsTable)
       .values({ ...request, authorId })
-      .returning();
+      .returning(postColumns);
     if (!post) throw new Error('Post insert returned no row');
     return post;
   },
@@ -40,7 +47,7 @@ export const postsService = {
       .update(table.postsTable)
       .set(request)
       .where(and(eq(table.postsTable.id, id), eq(table.postsTable.authorId, authorId)))
-      .returning();
+      .returning(postColumns);
     return post;
   },
 

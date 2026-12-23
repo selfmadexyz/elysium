@@ -1,8 +1,7 @@
 import { CommonModel } from '@backend/lib/models';
 import { authMiddleware } from '@backend/modules/auth/middleware';
-import { listPostsQuery, PostModel, postIdParams } from '@backend/modules/posts/model';
+import { listPostsQuery, PostModel, postIdParams, postSchema } from '@backend/modules/posts/model';
 import { postsService } from '@backend/modules/posts/service';
-import { postSchema } from '@elysium/contracts/posts';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
 

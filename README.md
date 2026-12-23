@@ -74,9 +74,11 @@ Browser → TanStack Start pages + /api adapter → Elysia → Drizzle → Postg
 | `packages/backend/src/app.ts` | Import-safe Elysia application, no listening socket |
 | `packages/backend/src/modules/` | HTTP routes (`index.ts`), business/database services and models |
 | `packages/backend/drizzle/` | Committed schema migrations |
-| `packages/contracts/src/` | Browser-safe Zod request/response schemas, shared by the API, Eden and forms |
+| `packages/contracts/src/` | Zod request schemas shared by Elysia and TanStack Form |
 
-Start owns documents, routing, rendering, hydration and web-specific session adapters. Elysia owns API authentication, authorization, validation, business rules and persistence. Eden shares the API contract with React; runtime validation and authorization still happen on the server. The posts services derive ownership from the session for every read and mutation.
+Start owns routing, rendering and hydration. Elysia validates requests and enforces ownership using the signed-in user.
+
+For posts, the [API model](packages/backend/src/modules/posts/model.ts) uses `createSelectSchema` from `drizzle-zod` to derive the response from the table. It explicitly selects the public fields. The [web hooks](packages/web/src/hooks/posts.ts) infer the response type from Eden. This keeps Drizzle on the server without a code generation step.
 
 Public `/` and `/get-started` pages are explicitly pre-rendered. `/posts` stays client-rendered behind an authentication guard. See [rendering choices](docs/rendering.md) for SSR, generated pages and SPA mode, and [HTTP and caching](docs/deployment.md#http-and-caching) for cache headers.
 
