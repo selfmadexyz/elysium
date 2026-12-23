@@ -31,7 +31,7 @@
   "devDependencies": {
     "@types/nodemailer": "8.0.2",
     "@types/pg": "^8.23.1",
-    "bun-types": "^1.4.2",
+    "bun-types": "^1.5.0",
     "drizzle-kit": "^0.31.10"
   },
   "module": "src/index.js"
