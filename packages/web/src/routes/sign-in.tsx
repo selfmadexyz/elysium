@@ -19,8 +19,8 @@ import { createFileRoute, Link, redirect, useSearch } from '@tanstack/react-rout
 import { toast } from 'sonner';
 
 const metadata = seo({
-  title: 'Sign in — Elysium',
-  description: 'Sign in to your Elysium account.',
+  title: 'Sign in — Rune',
+  description: 'Sign in to your Rune account.',
   path: '/sign-in',
 });
 

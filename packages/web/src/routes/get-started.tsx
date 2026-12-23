@@ -5,8 +5,8 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { createFileRoute } from '@tanstack/react-router';
 
 const metadata = seo({
-  title: 'Get started with Elysium',
-  description: 'Install, configure, and run the Elysium Bun full-stack starter.',
+  title: 'Get started with Rune',
+  description: 'Install, configure, and run the Rune Bun full-stack starter.',
   path: '/get-started',
 });
 
@@ -40,7 +40,7 @@ function GetStarted() {
       <section className="border-b border-border bg-card/50 py-20">
         <div className="container">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="mb-3 text-sm font-medium text-primary">Elysium setup guide</p>
+            <p className="mb-3 text-sm font-medium text-primary">Rune setup guide</p>
             <h1 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Ship the first feature, not the setup
             </h1>
@@ -49,7 +49,7 @@ function GetStarted() {
               rendering, or server rendering for each part of your product.
             </p>
             <a
-              href="https://github.com/selfmadexyz/elysium"
+              href="https://github.com/selfmadexyz/rune"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"

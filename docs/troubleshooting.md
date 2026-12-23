@@ -14,7 +14,7 @@ APP_URL=http://localhost:3000
 
 Include the secret and OAuth values from the [quick start](../README.md#quick-start). OAuth placeholders allow email/password development only.
 
-The web process embeds Elysia and needs backend configuration for API/session requests. Root `bun run dev` and `bun run dev:web` load `packages/backend/.env`; `bun run dev` also prepares the database. Production must receive these values through runtime configuration.
+If the API reports missing variables even after you copied the examples, run `PORT=3000 bun --env-file=packages/backend/.env run dev` from the repository root. This loads the backend environment before Bun switches to the web directory. Use [`dev:web`](architecture.md#commands) with the same settings if the database is already running and migrated. In production, supply these values at runtime.
 
 ## PostgreSQL does not start
 

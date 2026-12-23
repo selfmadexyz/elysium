@@ -1,6 +1,6 @@
 {
-  "short_name": "Elysium",
-  "name": "Elysium Full-Stack Starter",
+  "short_name": "Rune",
+  "name": "Rune Full-Stack Starter",
   "description": "A Bun-first full-stack starter built with TanStack Start and Elysia.",
   "icons": [
     {

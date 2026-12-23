@@ -1,4 +1,4 @@
-# Elysium — agent instructions
+# Rune — agent instructions
 
 Full-stack Bun starter: a React 19 / TanStack Start app rendered by Nitro, with an Elysia `/api` served from the same process, Better Auth sessions (email + Google) and PostgreSQL through Drizzle. It ships one feature, private per-user posts, and publishes two Docker images (web runtime and one-shot migrate). Read by Claude Code (through `CLAUDE.md`), Copilot code review and other agents. Personal setup (local paths, worktrees, preferences) goes in a gitignored `CLAUDE.local.md`.
 
@@ -22,11 +22,11 @@ Before every commit, and before every push that answers a review: list the comme
 | --- | --- | --- | --- |
 | `packages/web` | `@frontend/*` | 3000 (`vite dev`) | TanStack Start file routes, React pages, Query hooks, Nitro SSR; `/api/*` is dispatched to Elysia by `src/routes/api.$.ts` |
 | `packages/backend` | `@backend/*` | 3001 (`dev:backend`, standalone) | Elysia app, Better Auth, Drizzle schema/migrations, feature services |
-| `packages/contracts` | `@elysium/contracts/*` | — | Browser-safe Zod request/response schemas, shared by the API, Eden and forms |
+| `packages/contracts` | `@elysium/contracts/*` | — | Browser-safe Zod request schemas shared by Elysia and forms |
 | `e2e/` | — | 3100 (built Nitro server) | Playwright smoke and authenticated flows |
 | `scripts/`, `.githooks/` | — | — | Comment check, pre-push hook, image smoke |
 
-Stack: Bun 1.4.4 workspaces, TypeScript, React 19, TanStack Start/Router/Query/Form, Vite + Nitro, Tailwind + Base UI (`src/components/ui/`), Elysia + Zod + Eden, Better Auth, Drizzle + PostgreSQL 17, Biome, Bun test (backend, web, harness), Playwright (e2e).
+Stack: Bun 1.5.0 workspaces, TypeScript, React 19, TanStack Start/Router/Query/Form, Vite + Nitro, Tailwind + Base UI (`src/components/ui/`), Elysia + Zod + Eden, Better Auth, Drizzle + PostgreSQL 17, Biome, Bun test (backend, web, harness), Playwright (e2e).
 
 ## Data
 
@@ -41,7 +41,8 @@ PostgreSQL → Drizzle service (`modules/<feature>/service.ts`) → Elysia route
 
 ### Type contracts
 
-- API request/response shapes live in `packages/contracts/src/<feature>.ts` as Zod schemas plus `z.infer` types; the backend registers them as Elysia models in `model.ts`, the web forms validate with the same schemas and import the types from `@elysium/contracts/*`. A limit is changed there only, never copied into a form.
+- Write requests live in `packages/contracts/src/<feature>.ts` as Zod schemas and inferred types. Register them in the backend model and reuse them in forms. Change each input limit there only.
+- For row-backed responses, derive the Zod schema in the backend feature's `model.ts` with `createSelectSchema` from `drizzle-zod`. Pick the public fields explicitly and project those columns in the service. Infer web types from Eden with `Treaty.Data` in the feature hook. Keep database code out of shared contracts and the browser.
 - Backend-only validation (query params, pagination) lives in the feature's `model.ts`; HTTP wiring in `index.ts`; queries and business rules in `service.ts`.
 - Every route declares `response` per status, with errors as the shared `'error'` model (`backend/src/lib/models.ts`). The Eden client is typed by the exported `App` type: do not widen a route with `z.any()`/`z.unknown()` schemas or bypass it with raw `fetch`.
 - DB shapes live in `backend/src/database/schema.ts`. A schema change ships a generated migration (`bun run db:generate`) in `packages/backend/drizzle/`; never edit an applied migration or run `db:push` against a shared database. The PR says how the change behaves with old rows and whether a revert is safe.
@@ -84,7 +85,7 @@ Path-scoped rules live in [.github/instructions/react.instructions.md](.github/i
 
 ## Tooling and CI
 
-The shipkit skills read their commands from this section; keep every line accurate.
+The Forge skills read their commands from this section; keep every line accurate.
 
 - After cloning, `bun run hooks` once installs the pre-push hook (`.githooks/`: lint, typecheck, harness tests, comment check). `git push --no-verify` skips it; CI is the gate.
 - Default branch: `main`.
@@ -102,10 +103,10 @@ The shipkit skills read their commands from this section; keep every line accura
 - One concern per PR: small diff, short human-readable body; unrelated fixes go in their own PR. Conventional titles and commits (`feat(web): …`, `fix(api): …`, `chore(ci): …`), in English.
 - Never push to a merged PR's branch: check `gh pr view` first, and move follow-ups to a new PR from the default branch.
 - Branches: `feat/…`, `fix/…`, `chore/…`, named after the change.
-- Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the shipkit plugin, through `/shipkit:start`: plan, design check when the change sets a pattern, one approval, code, then `/shipkit:ship-pr`, `/shipkit:watch-pr` and `/shipkit:learn`.
+- Every change starts from a ticket (a `BACKLOG.md` entry or a GitHub issue); with the Forge plugin, through `/forge:start`: plan, design check when the change sets a pattern, one approval, code, then `/forge:ship-pr`, `/forge:watch-pr` and `/forge:learn`.
 - Deferred or unrelated findings go in `BACKLOG.md` (Now / Next / Later / Ideas), not in the PR.
-- Skills (shipkit plugin, enabled in `.claude/settings.json`): `/shipkit:start`, `/shipkit:ship-pr`, `/shipkit:watch-pr`, `/shipkit:learn`, `/shipkit:design-critic`. It comes from a private marketplace: without access, Claude Code's install offer fails and nothing else changes. `.claude/settings.json` also denies agent reads of `.env` files. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
-- A mistake caught twice becomes a test, a lint rule or one bullet here or in `.github/instructions/` (`/shipkit:learn`), never a comment.
+- Skills (Forge plugin, enabled in `.claude/settings.json`): `/forge:start`, `/forge:ship-pr`, `/forge:watch-pr`, `/forge:learn`, `/forge:design-critic`. It comes from a private marketplace: without access, Claude Code's install offer fails and nothing else changes. `.claude/settings.json` also denies agent reads of `.env` files. Without the plugin, follow Done means, [REVIEW.md](REVIEW.md) and the PR template by hand; neither CI nor the hooks depend on it.
+- A mistake caught twice becomes a test, a lint rule or one bullet here or in `.github/instructions/` (`/forge:learn`), never a comment.
 - Review checklist and risk tiers: [REVIEW.md](REVIEW.md). GitHub settings outside the checkout: [docs/deployment.md](docs/deployment.md#github-setup).
 
 ## Done means

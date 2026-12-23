@@ -9,13 +9,5 @@ export const updatePostSchema = createPostSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0, 'Provide a title or a body');
 
-export const postSchema = z.object({
-  id: z.int(),
-  title: z.string(),
-  body: z.string(),
-  authorId: z.string(),
-});
-
 export type CreatePostRequest = z.infer<typeof createPostSchema>;
 export type UpdatePostRequest = z.infer<typeof updatePostSchema>;
-export type PostResponse = z.infer<typeof postSchema>;

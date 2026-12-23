@@ -1,10 +1,9 @@
-import type { PostResponse } from '@elysium/contracts/posts';
 import { CreatePostDialog } from '@frontend/components/posts/create-post-dialog';
 import { DeletePostAlert } from '@frontend/components/posts/delete-post-alert';
 import { EditPostDialog } from '@frontend/components/posts/edit-post-dialog';
 import { PostsTable } from '@frontend/components/posts/posts-table';
 import { Button } from '@frontend/components/ui/button';
-import { usePosts } from '@frontend/hooks/posts';
+import { type PostResponse, usePosts } from '@frontend/hooks/posts';
 import { seo } from '@frontend/lib/seo';
 import { PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -12,8 +11,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 
 const metadata = seo({
-  title: 'Posts — Elysium',
-  description: 'Manage your private posts in Elysium.',
+  title: 'Posts — Rune',
+  description: 'Manage your private posts in Rune.',
   path: '/posts',
 });
 

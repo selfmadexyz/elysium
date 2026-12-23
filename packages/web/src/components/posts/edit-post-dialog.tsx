@@ -1,4 +1,4 @@
-import { createPostSchema, type PostResponse } from '@elysium/contracts/posts';
+import { createPostSchema } from '@elysium/contracts/posts';
 import { Button } from '@frontend/components/ui/button';
 import {
   Dialog,
@@ -13,7 +13,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@frontend/components/
 import { Input } from '@frontend/components/ui/input';
 import { Spinner } from '@frontend/components/ui/spinner';
 import { Textarea } from '@frontend/components/ui/textarea';
-import { useUpdatePost } from '@frontend/hooks/posts';
+import { type PostResponse, useUpdatePost } from '@frontend/hooks/posts';
 import { useForm } from '@tanstack/react-form';
 
 type EditPostDialogProps = {

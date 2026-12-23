@@ -1,4 +1,3 @@
-import type { PostResponse } from '@elysium/contracts/posts';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,7 +9,7 @@ import {
   AlertDialogTitle,
 } from '@frontend/components/ui/alert-dialog';
 import { Spinner } from '@frontend/components/ui/spinner';
-import { useDeletePost } from '@frontend/hooks/posts';
+import { type PostResponse, useDeletePost } from '@frontend/hooks/posts';
 
 type DeletePostAlertProps = {
   open: boolean;

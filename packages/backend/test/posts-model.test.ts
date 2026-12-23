@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'bun:test';
-import { listPostsQuery, postIdParams } from '@backend/modules/posts/model';
+import { listPostsQuery, postIdParams, postSchema } from '@backend/modules/posts/model';
 import { createPostSchema, updatePostSchema } from '@elysium/contracts/posts';
 
 describe('post contracts', () => {
+  it('returns only public fields and enforces the stored title and integer limits', () => {
+    const post = { id: 7, title: ` ${'🌙'.repeat(253)} `, body: 'Body', authorId: 'alice' };
+    expect(postSchema.parse({ ...post, privateNote: 'internal' })).toEqual(post);
+    expect(postSchema.safeParse({ ...post, title: '🌙'.repeat(256) }).success).toBe(false);
+    expect(postSchema.safeParse({ ...post, id: '7' }).success).toBe(false);
+    expect(postSchema.safeParse({ ...post, id: 2_147_483_648 }).success).toBe(false);
+  });
+
   it('caps a body at 20 000 characters, so the form and the API reject the same posts', () => {
     expect(createPostSchema.safeParse({ title: 'Title', body: 'a'.repeat(20_000) }).success).toBe(true);
     const tooLong = createPostSchema.safeParse({ title: 'Title', body: 'a'.repeat(20_001) });

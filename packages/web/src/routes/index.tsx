@@ -5,7 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
 const metadata = seo({
-  title: 'Elysium — Ship typed Bun applications',
+  title: 'Rune — Ship typed Bun applications',
   description: 'TanStack Start, Elysia, Better Auth, Drizzle, and PostgreSQL in one production-minded starter.',
 });
 
@@ -47,7 +47,7 @@ function Index() {
             </h1>
 
             <p className="mb-10 text-lg text-muted-foreground md:text-xl">
-              Elysium connects TanStack Start, Elysia, Better Auth, Drizzle, and PostgreSQL in one focused starter.
+              Rune connects TanStack Start, Elysia, Better Auth, Drizzle, and PostgreSQL in one focused starter.
             </p>
 
             <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -60,7 +60,7 @@ function Index() {
                 render={
                   <a
                     aria-label="View on GitHub"
-                    href="https://github.com/selfmadexyz/elysium"
+                    href="https://github.com/selfmadexyz/rune"
                     target="_blank"
                     rel="noopener noreferrer"
                   />

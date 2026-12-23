@@ -1,6 +1,6 @@
 # Rendering and API boundaries
 
-Elysium uses TanStack Start for the web application and Elysia for the API, authentication, permissions and business logic. Browser data access uses the same-origin Eden client and TanStack Query. Rendering choices do not replace API authorization.
+Rune uses TanStack Start for the web application and Elysia for the API, authentication, permissions and business logic. Browser data access uses the same-origin Eden client and TanStack Query. Rendering choices do not replace API authorization.
 
 ## Starter defaults
 

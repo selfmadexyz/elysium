@@ -16,7 +16,7 @@ export function seo({ title, description, path = '/' }: SeoInput) {
       { title },
       { name: 'description', content: description },
       { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: 'Elysium' },
+      { property: 'og:site_name', content: 'Rune' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },

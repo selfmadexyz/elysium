@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="306" viewBox="-160 -153 320 306" fill="none" role="img" aria-label="Rune">
+  <title>Rune</title>
+  <g stroke="#F6F7F6" stroke-width="6.4">
+    <path d="M-134 -23 V-137 H50 A68.5 68.5 0 0 1 50 0 H-111"/>
+    <path d="M-111 19 L32 137 H145 L-5 0"/>
+  </g>
+  <rect x="-146" y="-12" width="24" height="24" fill="#CAB2FF"/>
+</svg>
