@@ -5,8 +5,8 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { createFileRoute } from '@tanstack/react-router';
 
 const metadata = seo({
-  title: 'Get started with Elysium',
-  description: 'Install, configure, and run the Elysium Bun full-stack starter.',
+  title: 'Get started with Rune',
+  description: 'Install, configure, and run the Rune Bun full-stack starter.',
   path: '/get-started',
 });
 
@@ -37,11 +37,11 @@ const features = [
 function GetStarted() {
   return (
     <main className="min-h-screen bg-background">
-      <section className="border-border border-b bg-card/50 py-20">
+      <section className="border-b border-border bg-card/50 py-20">
         <div className="container">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="mb-3 font-medium text-primary text-sm">Elysium setup guide</p>
-            <h1 className="mb-4 font-bold text-4xl tracking-tight md:text-5xl">
+            <p className="mb-3 text-sm font-medium text-primary">Rune setup guide</p>
+            <h1 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl">
               Ship the first feature, not the setup
             </h1>
             <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
@@ -49,10 +49,10 @@ function GetStarted() {
               rendering, or server rendering for each part of your product.
             </p>
             <a
-              href="https://github.com/selfmadexyz/elysium"
+              href="https://github.com/selfmadexyz/rune"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <HugeiconsIcon icon={GitBranch} className="size-4" />
               View source
@@ -64,7 +64,7 @@ function GetStarted() {
       <div className="container py-12">
         <div className="mx-auto max-w-4xl space-y-16">
           <section aria-labelledby="stack-title">
-            <h2 id="stack-title" className="mb-6 font-semibold text-2xl">
+            <h2 id="stack-title" className="mb-6 text-2xl font-semibold">
               Stack
             </h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -72,8 +72,8 @@ function GetStarted() {
                 <div key={label} className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
                   <HugeiconsIcon icon={icon} className="size-7 shrink-0 text-primary" />
                   <div>
-                    <div className="font-medium text-sm">{label}</div>
-                    <div className="text-muted-foreground text-xs">{detail}</div>
+                    <div className="text-sm font-medium">{label}</div>
+                    <div className="text-xs text-muted-foreground">{detail}</div>
                   </div>
                 </div>
               ))}
@@ -81,12 +81,10 @@ function GetStarted() {
           </section>
 
           <section aria-labelledby="quick-start-title">
-            <h2 id="quick-start-title" className="mb-2 font-semibold text-2xl">
+            <h2 id="quick-start-title" className="mb-2 text-2xl font-semibold">
               Local setup
             </h2>
-            <p className="mb-6 text-muted-foreground">
-              You need Bun 1.4 or newer and Docker. Just is optional, but gives you the shortest workflow.
-            </p>
+            <p className="mb-6 text-muted-foreground">You need Bun 1.4 or newer and Docker.</p>
             <div className="space-y-8">
               <div>
                 <h3 className="mb-3 font-medium">1. Install and configure</h3>
@@ -95,15 +93,15 @@ function GetStarted() {
 cp packages/backend/.env.example packages/backend/.env
 cp packages/web/.env.example packages/web/.env`}
                 </CodeBlock>
-                <p className="mt-3 text-muted-foreground text-sm">
+                <p className="mt-3 text-sm text-muted-foreground">
                   Replace the generated auth secret and add Google credentials only if you want OAuth locally.
                 </p>
               </div>
 
               <div>
                 <h3 className="mb-3 font-medium">2. Start the complete application</h3>
-                <CodeBlock language="bash">just dev</CodeBlock>
-                <p className="mt-3 text-muted-foreground text-sm">
+                <CodeBlock language="bash">bun run dev</CodeBlock>
+                <p className="mt-3 text-sm text-muted-foreground">
                   This starts PostgreSQL, applies migrations, and serves the app at http://localhost:3000. The API is
                   available under /api on the same origin.
                 </p>
@@ -111,8 +109,13 @@ cp packages/web/.env.example packages/web/.env`}
 
               <div>
                 <h3 className="mb-3 font-medium">3. Run the quality gate</h3>
-                <CodeBlock language="bash">just check</CodeBlock>
-                <p className="mt-3 text-muted-foreground text-sm">
+                <CodeBlock language="bash">
+                  {`bun run lint
+bun run typecheck
+bun run test
+bun run build`}
+                </CodeBlock>
+                <p className="mt-3 text-sm text-muted-foreground">
                   The same lint, typecheck, tests, and production build run in CI.
                 </p>
               </div>
@@ -120,7 +123,7 @@ cp packages/web/.env.example packages/web/.env`}
           </section>
 
           <section aria-labelledby="included-title">
-            <h2 id="included-title" className="mb-6 font-semibold text-2xl">
+            <h2 id="included-title" className="mb-6 text-2xl font-semibold">
               What is included
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -134,7 +137,7 @@ cp packages/web/.env.example packages/web/.env`}
           </section>
 
           <section aria-labelledby="structure-title">
-            <h2 id="structure-title" className="mb-6 font-semibold text-2xl">
+            <h2 id="structure-title" className="mb-6 text-2xl font-semibold">
               Project structure
             </h2>
             <CodeBlock language="text">

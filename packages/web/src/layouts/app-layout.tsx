@@ -11,7 +11,7 @@ export const AppLayout = () => {
       <header className="border-b">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4">
           <Link to="/" className="rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
-            Elysium
+            Rune
           </Link>
           <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-4 text-sm">
             <Link
@@ -37,9 +37,9 @@ export const AppLayout = () => {
               Account
             </Link>
           </nav>
-          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-3">
             <div className="min-w-0 text-sm">
-              <p className="break-all font-medium">{session.user.name}</p>
+              <p className="font-medium break-all">{session.user.name}</p>
               <p className="break-all text-muted-foreground">{session.user.email}</p>
             </div>
             <Button

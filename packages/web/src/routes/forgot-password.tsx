@@ -11,8 +11,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 const metadata = seo({
-  title: 'Forgot password — Elysium',
-  description: 'Reset your Elysium password.',
+  title: 'Forgot password — Rune',
+  description: 'Reset your Rune password.',
   path: '/forgot-password',
 });
 

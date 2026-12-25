@@ -19,8 +19,8 @@ import { createFileRoute, Link, redirect, useSearch } from '@tanstack/react-rout
 import { toast } from 'sonner';
 
 const metadata = seo({
-  title: 'Sign in — Elysium',
-  description: 'Sign in to your Elysium account.',
+  title: 'Sign in — Rune',
+  description: 'Sign in to your Rune account.',
   path: '/sign-in',
 });
 
@@ -88,7 +88,7 @@ function SignIn({ className, ...props }: React.ComponentProps<'div'>) {
         <div className={cn('flex flex-col gap-6', className)} {...props}>
           <Card>
             <CardHeader>
-              <h1 className="font-medium text-base">Log in to your account</h1>
+              <h1 className="text-base font-medium">Log in to your account</h1>
               <CardDescription>Enter your email below to login to your account</CardDescription>
             </CardHeader>
             <CardContent>

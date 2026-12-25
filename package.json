@@ -1,7 +1,7 @@
 {
   "name": "elysium",
   "private": true,
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*"
   ],
@@ -14,38 +14,44 @@
     "nanoid": "5.1.16",
     "picomatch": "4.0.7",
     "postcss": "8.5.28",
-    "vite": "8.3.3",
+    "vite": "8.3.7",
     "seroval": "1.7.6",
     "source-map-js": "1.2.2"
   },
   "scripts": {
-    "dev": "bun run dev:web",
+    "dev": "bash scripts/dev.sh",
     "dev:web": "bun --env-file=packages/backend/.env run --cwd packages/web dev",
     "dev:backend": "bun run --cwd packages/backend dev",
     "build": "bun run build:web",
     "build:web": "bun run --cwd packages/web build",
     "typecheck": "bun run typecheck:harness && bun run typecheck:contracts && bun run typecheck:backend && bun run typecheck:web",
-    "typecheck:contracts": "tsc -p packages/contracts/tsconfig.json --noEmit",
-    "typecheck:web": "tsc -p packages/web/tsconfig.json --noEmit",
-    "typecheck:backend": "tsc -p packages/backend/tsconfig.json --noEmit",
+    "typecheck:contracts": "bun check --no-script -p packages/contracts/tsconfig.json",
+    "typecheck:web": "bun check --no-script -p packages/web/tsconfig.json",
+    "typecheck:backend": "bun check --no-script -p packages/backend/tsconfig.json",
     "lint": "biome check .",
     "format": "biome check packages/backend/src packages/backend/test packages/contracts/src packages/web/src --write",
     "test": "bun run test:harness && bun run --sequential --filter \"*\" test",
     "db:migrate": "bun run --cwd packages/backend db:migrate",
     "db:generate": "bun run --cwd packages/backend db:generate",
+    "db:up": "docker compose up --detach --wait postgres",
+    "db:stop": "docker compose stop postgres",
+    "db:reset": "docker compose down --volumes --remove-orphans",
+    "image:migrate": "docker build --file packages/web/Dockerfile --target migrate --tag elysium-migrate:local .",
+    "image:migrate:run": "bun run db:up && docker compose run --rm migrate",
     "audit": "bun audit --prod --audit-level=high",
     "hooks": "git config core.hooksPath .githooks",
     "lint:comments": "bun scripts/check-comments.ts",
-    "typecheck:harness": "tsc -p tsconfig.harness.json --noEmit",
-    "test:harness": "bun test scripts/check-comments.test.ts",
+    "typecheck:harness": "bun check --no-script -p tsconfig.harness.json",
+    "test:harness": "bun test scripts/*.test.ts",
+    "test:integration": "bash scripts/test-integration.sh",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.1.2",
-    "@types/bun": "^1.4.2",
-    "typescript": "^5.9.3",
-    "@playwright/test": "1.60.0",
-    "pg": "^8.23.0",
-    "@types/pg": "^8.23.1"
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.65.2",
+    "@types/bun": "^1.5.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "typescript": "^5.9.3"
   }
 }

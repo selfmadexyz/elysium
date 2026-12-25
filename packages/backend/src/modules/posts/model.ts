@@ -1,15 +1,33 @@
-import { CreatePostRequestSchema, PostResponseSchema, UpdatePostRequestSchema } from '@elysium/contracts/posts';
-import { Elysia, t } from 'elysia';
+import { postsTable } from '@backend/database/schema';
+import { createPostSchema, updatePostSchema } from '@elysium/contracts/posts';
+import { createSelectSchema } from 'drizzle-zod';
+import { Elysia } from 'elysia';
+import { z } from 'zod';
 
-export const listPostsQuery = t.Object({
-  limit: t.Optional(t.Numeric({ minimum: 1, maximum: 100, multipleOf: 1 })),
-  offset: t.Optional(t.Numeric({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER, multipleOf: 1 })),
+export const postSchema = createSelectSchema(postsTable).pick({
+  id: true,
+  title: true,
+  body: true,
+  authorId: true,
+});
+
+export type PostResponse = z.infer<typeof postSchema>;
+
+export const listPostsQuery = z.object({
+  limit: z.coerce.number<number>().int().min(1).max(100).optional(),
+  offset: z.coerce.number<number>().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+});
+
+const invalidPostId = 'Invalid post ID';
+
+export const postIdParams = z.object({
+  id: z.coerce.number<number>(invalidPostId).int(invalidPostId).min(1, invalidPostId).max(2_147_483_647, invalidPostId),
 });
 
 export const PostModel = new Elysia({ name: 'Post.Model' }).model({
-  post: PostResponseSchema,
-  'post.create': CreatePostRequestSchema,
-  'post.update': UpdatePostRequestSchema,
+  post: postSchema,
+  'post.create': createPostSchema,
+  'post.update': updatePostSchema,
 });
 
-export type ListPostsQuery = typeof listPostsQuery.static;
+export type ListPostsQuery = z.infer<typeof listPostsQuery>;

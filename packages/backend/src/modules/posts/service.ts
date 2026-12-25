@@ -1,14 +1,22 @@
 import { table } from '@backend/database/schema';
 import { db } from '@backend/lib/db';
-import { InternalServerError, NotFoundError } from '@backend/lib/errors';
-import type { ListPostsQuery } from '@backend/modules/posts/model';
-import type { CreatePostRequest, PostResponse, UpdatePostRequest } from '@elysium/contracts/posts';
+import type { ListPostsQuery, PostResponse } from '@backend/modules/posts/model';
+import type { CreatePostRequest, UpdatePostRequest } from '@elysium/contracts/posts';
 import { and, desc, eq } from 'drizzle-orm';
+
+type UpdatePostArgs = { id: number; authorId: string; request: UpdatePostRequest };
+
+const postColumns = {
+  id: table.postsTable.id,
+  title: table.postsTable.title,
+  body: table.postsTable.body,
+  authorId: table.postsTable.authorId,
+} satisfies Pick<typeof table.postsTable, keyof PostResponse>;
 
 export const postsService = {
   async list(authorId: string, pagination: ListPostsQuery = {}): Promise<PostResponse[]> {
     return db
-      .select()
+      .select(postColumns)
       .from(table.postsTable)
       .where(eq(table.postsTable.authorId, authorId))
       .orderBy(desc(table.postsTable.id))
@@ -16,13 +24,12 @@ export const postsService = {
       .offset(pagination.offset ?? 0);
   },
 
-  async get(id: number, authorId: string): Promise<PostResponse> {
+  async get(id: number, authorId: string): Promise<PostResponse | undefined> {
     const [post] = await db
-      .select()
+      .select(postColumns)
       .from(table.postsTable)
       .where(and(eq(table.postsTable.id, id), eq(table.postsTable.authorId, authorId)))
       .limit(1);
-    if (!post) throw new NotFoundError(`Post with id ${id} not found`);
     return post;
   },
 
@@ -30,26 +37,25 @@ export const postsService = {
     const [post] = await db
       .insert(table.postsTable)
       .values({ ...request, authorId })
-      .returning();
-    if (!post) throw new InternalServerError('Failed to create post');
+      .returning(postColumns);
+    if (!post) throw new Error('Post insert returned no row');
     return post;
   },
 
-  async update(id: number, authorId: string, request: UpdatePostRequest): Promise<PostResponse> {
+  async update({ id, authorId, request }: UpdatePostArgs): Promise<PostResponse | undefined> {
     const [post] = await db
       .update(table.postsTable)
       .set(request)
       .where(and(eq(table.postsTable.id, id), eq(table.postsTable.authorId, authorId)))
-      .returning();
-    if (!post) throw new NotFoundError(`Post with id ${id} not found`);
+      .returning(postColumns);
     return post;
   },
 
-  async delete(id: number, authorId: string): Promise<void> {
-    const [post] = await db
+  async delete(id: number, authorId: string): Promise<boolean> {
+    const deleted = await db
       .delete(table.postsTable)
       .where(and(eq(table.postsTable.id, id), eq(table.postsTable.authorId, authorId)))
       .returning({ id: table.postsTable.id });
-    if (!post) throw new NotFoundError(`Post with id ${id} not found`);
+    return deleted.length > 0;
   },
 };

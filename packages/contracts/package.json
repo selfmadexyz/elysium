@@ -7,10 +7,10 @@
     "./posts": "./src/posts.ts"
   },
   "scripts": {
-    "lint": "tsc --noEmit && biome check ./src",
+    "lint": "bun check --no-script && biome check ./src",
     "format": "biome check ./src --write"
   },
   "dependencies": {
-    "@sinclair/typebox": "0.34.52"
+    "zod": "4.6.7"
   }
 }

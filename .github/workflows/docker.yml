@@ -2,6 +2,10 @@ name: Docker images
 
 on:
   workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -23,20 +27,18 @@ jobs:
             target: migrate
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Require the production public origin
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
-        run: test -n "$PUBLIC_APP_URL"
-      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Explain skipped publication
+        if: matrix.name == 'web' && github.event_name == 'push' && !inputs.publish
+        run: echo 'Skipping release archives and GHCR publication. Set the PUBLIC_APP_URL repository variable to enable publication on main.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
           images: ghcr.io/${{ github.repository_owner }}/elysium-${{ matrix.name }}
           tags: |
             type=sha,format=long
             type=raw,value=latest,enable={{is_default_branch}}
-      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.file }}
@@ -44,8 +46,7 @@ jobs:
           load: true
           tags: elysium-${{ matrix.name }}:smoke
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            VITE_SITE_URL=${{ vars.PUBLIC_APP_URL || 'http://localhost:3000' }}
+          build-args: ${{ matrix.name == 'web' && vars.PUBLIC_APP_URL && format('VITE_SITE_URL={0}', vars.PUBLIC_APP_URL) || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
       - name: Smoke the built image
@@ -54,12 +55,12 @@ jobs:
           IMAGE_KIND: ${{ matrix.name }}
         run: bash scripts/smoke-image.sh
       - name: Save the tested image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: inputs.publish
         env:
           IMAGE: elysium-${{ matrix.name }}:smoke
         run: docker save "$IMAGE" --output "$RUNNER_TEMP/image.tar"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: inputs.publish
         with:
           name: smoke-image-${{ matrix.name }}
           path: ${{ runner.temp }}/image.tar
@@ -69,7 +70,7 @@ jobs:
   publish:
     name: Publish ${{ matrix.name }} image
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -80,16 +81,16 @@ jobs:
       matrix:
         name: [web, migrate]
     steps:
-      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: smoke-image-${{ matrix.name }}
           path: ${{ runner.temp }}
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
           images: ghcr.io/${{ github.repository_owner }}/elysium-${{ matrix.name }}
