@@ -1,5 +1,5 @@
 import { afterEach, expect, it, spyOn } from 'bun:test';
-import { appendResponseHeader, requestHandler } from '@tanstack/react-start/server';
+import { appendResponseHeader, createServerEntry, getResponseHeaders } from '@tanstack/react-start/server';
 import { unwrap } from './api';
 import { createBrowserClient, getClient } from './client';
 import { createServerClient } from './client.server';
@@ -67,7 +67,11 @@ it('isolates cookies across concurrent SSR calls, so callers cannot impersonate 
   process.env.API_INTERNAL_URL = server.url.href;
   const first = createServerClient(
     new Request(incoming, {
-      headers: { cookie: 'sid=one', authorization: 'private', 'x-forwarded-host': 'evil.example' },
+      headers: {
+        cookie: 'sid=one',
+        authorization: 'private',
+        'x-forwarded-host': 'evil.example',
+      },
     }),
   );
   const second = createServerClient(new Request(incoming, { headers: { cookie: 'sid=two' } }));
@@ -107,7 +111,10 @@ it('distinguishes upstream errors from connection failures, so only HTTP respons
   });
   process.env.API_INTERNAL_URL = server.url.href;
   const client = createServerClient(incoming);
-  await expect(unwrap(client.api.posts.get())).rejects.toMatchObject({ status: 503, message: 'Maintenance' });
+  await expect(unwrap(client.api.posts.get())).rejects.toMatchObject({
+    status: 503,
+    message: 'Maintenance',
+  });
   await server.stop(true);
   await expect(unwrap(client.api.posts.get())).rejects.toMatchObject({
     status: undefined,
@@ -149,7 +156,11 @@ it('retains the upstream status when JSON breaks, so a gateway failure stays dis
   using server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
-    fetch: () => new Response('{', { status: 503, headers: { 'Content-Type': 'application/json' } }),
+    fetch: () =>
+      new Response('{', {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }),
   });
   process.env.API_INTERNAL_URL = server.url.href;
   await expect(unwrap(createServerClient(incoming).api.posts.get())).rejects.toMatchObject({
@@ -170,13 +181,18 @@ it('keeps renewed cookies separate, so SSR preserves both the session and existi
     },
   });
   process.env.API_INTERNAL_URL = server.url.href;
-  const handle = requestHandler(async () => {
-    appendResponseHeader('set-cookie', 'other=existing');
-    return Response.json(await unwrap(getClient().api.posts.get()));
+  let cookies: string[] = [];
+  const handle = createServerEntry({
+    fetch: async () => {
+      appendResponseHeader('set-cookie', 'other=existing');
+      const posts = await unwrap(getClient().api.posts.get());
+      cookies = getResponseHeaders().getSetCookie();
+      return Response.json(posts);
+    },
   });
-  const result = await handle(incoming, {});
+  const result = await handle.fetch(incoming, {});
   expect(await result.json()).toEqual([{ id: 7 }]);
-  expect(result.headers.getSetCookie()).toEqual(['other=existing', 'session=new; HttpOnly', 'old=; Max-Age=0']);
+  expect(cookies).toEqual(['other=existing', 'session=new; HttpOnly', 'old=; Max-Age=0']);
 });
 
 it.each(['application/json', 'text/plain'])(
@@ -187,7 +203,10 @@ it.each(['application/json', 'text/plain'])(
         controller.error(new DOMException('Body timed out', 'TimeoutError'));
       },
     });
-    const response = new Response(body, { status: 503, headers: { 'Content-Type': contentType } });
+    const response = new Response(body, {
+      status: 503,
+      headers: { 'Content-Type': contentType },
+    });
     const transport = spyOn(globalThis, 'fetch').mockResolvedValue(response);
     try {
       const client = createBrowserClient('https://public.example');
@@ -217,17 +236,24 @@ it('forwards cleared cookies on broken error responses, so the browser drops exp
   const transport = spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response('{', {
       status: 401,
-      headers: { 'content-type': 'application/json', 'set-cookie': 'session=; Max-Age=0' },
+      headers: {
+        'content-type': 'application/json',
+        'set-cookie': 'session=; Max-Age=0',
+      },
     }),
   );
   try {
-    const handle = requestHandler(async () => {
-      const result = await getClient().api.posts.get();
-      return Response.json({ status: result.status });
+    let cookies: string[] = [];
+    const handle = createServerEntry({
+      fetch: async () => {
+        const result = await getClient().api.posts.get();
+        cookies = getResponseHeaders().getSetCookie();
+        return Response.json({ status: result.status });
+      },
     });
-    const result = await handle(incoming, {});
+    const result = await handle.fetch(incoming, {});
     expect(await result.json()).toEqual({ status: 401 });
-    expect(result.headers.getSetCookie()).toEqual(['session=; Max-Age=0']);
+    expect(cookies).toEqual(['session=; Max-Age=0']);
   } finally {
     transport.mockRestore();
   }

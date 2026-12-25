@@ -1,6 +1,6 @@
 import { expect, it, spyOn } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { requestHandler } from '@tanstack/react-start/server';
+import { createServerEntry } from '@tanstack/react-start/server';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { useDeletePost, usePosts } from './posts';
@@ -20,29 +20,36 @@ it('fetches one extra post and checks deletion results, so pagination and failed
     .mockResolvedValueOnce(Response.json([{ id: 21 }]))
     .mockResolvedValueOnce(Response.json({ success: true }))
     .mockResolvedValueOnce(Response.json({ success: false }));
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   let deletePost: DeletePost;
 
   try {
-    const handle = requestHandler(async () => {
-      renderToString(
-        createElement(
-          QueryClientProvider,
-          { client: queryClient },
-          createElement(Posts, {
-            onReady: (remove) => {
-              deletePost = remove;
-            },
-          }),
-        ),
-      );
-      const posts = await queryClient.getQueryCache().getAll()[0]?.fetch();
-      await deletePost(21);
-      await expect(deletePost(22)).rejects.toThrow('The post was not deleted');
-      return Response.json(posts);
+    const handle = createServerEntry({
+      fetch: async () => {
+        renderToString(
+          createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            createElement(Posts, {
+              onReady: (remove) => {
+                deletePost = remove;
+              },
+            }),
+          ),
+        );
+        const posts = await queryClient.getQueryCache().getAll()[0]?.fetch();
+        await deletePost(21);
+        await expect(deletePost(22)).rejects.toThrow('The post was not deleted');
+        return Response.json(posts);
+      },
     });
-    const response = await handle(new Request('https://public.example/posts'), {});
-    expect(await response.json()).toEqual({ posts: [{ id: 21 }], hasNextPage: false });
+    const response = await handle.fetch(new Request('https://public.example/posts'), {});
+    expect(await response.json()).toEqual({
+      posts: [{ id: 21 }],
+      hasNextPage: false,
+    });
     expect(fetchRequest.mock.calls[0]?.[0]).toBe('https://internal.example/api/posts?limit=21&offset=20');
     expect(fetchRequest.mock.calls[1]?.[0]).toBe('https://internal.example/api/posts/21');
   } finally {
