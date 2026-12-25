@@ -1,5 +1,5 @@
 import { afterEach, expect, it, spyOn } from 'bun:test';
-import { getResponseHeaders, requestHandler } from '@tanstack/react-start/server';
+import { appendResponseHeader, requestHandler } from '@tanstack/react-start/server';
 import { unwrap } from './api';
 import { createBrowserClient, getClient } from './client';
 import { createServerClient } from './client.server';
@@ -171,7 +171,7 @@ it('keeps renewed cookies separate, so SSR preserves both the session and existi
   });
   process.env.API_INTERNAL_URL = server.url.href;
   const handle = requestHandler(async () => {
-    getResponseHeaders().append('set-cookie', 'other=existing');
+    appendResponseHeader('set-cookie', 'other=existing');
     return Response.json(await unwrap(getClient().api.posts.get()));
   });
   const result = await handle(incoming, {});

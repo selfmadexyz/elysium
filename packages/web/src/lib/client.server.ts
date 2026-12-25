@@ -1,7 +1,7 @@
 import '@tanstack/react-start/server-only';
 import { treaty } from '@elysiajs/eden';
 import type { App } from '@elysium/backend/app';
-import { getResponseHeaders } from '@tanstack/react-start/server';
+import { appendResponseHeader } from '@tanstack/react-start/server';
 import { z } from 'zod';
 import { edenFetcher } from './api';
 
@@ -19,7 +19,7 @@ export function createServerClient(request: Request) {
     fetcher: edenFetcher,
     onResponse(response) {
       for (const cookie of response.headers.getSetCookie()) {
-        getResponseHeaders().append('set-cookie', cookie);
+        appendResponseHeader('set-cookie', cookie);
       }
     },
     headers: cookie ? { cookie } : {},
