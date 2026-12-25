@@ -1,10 +1,14 @@
-import type { App } from '@backend/app';
 import { treaty } from '@elysiajs/eden';
+import type { App } from '@elysium/backend/app';
+import { createIsomorphicFn } from '@tanstack/react-start';
+import { getRequest } from '@tanstack/react-start/server';
+import { edenFetcher } from './api';
+import { createServerClient } from './client.server';
 
-const origin = typeof window === 'undefined' ? 'http://localhost:3000' : window.location.origin;
+export function createBrowserClient(origin: string) {
+  return treaty<App>(origin, { fetcher: edenFetcher, fetch: { credentials: 'include' } });
+}
 
-export const client = treaty<App>(origin, {
-  fetch: {
-    credentials: 'include',
-  },
-});
+export const getClient = createIsomorphicFn()
+  .client(() => createBrowserClient(window.location.origin))
+  .server(() => createServerClient(getRequest()));
