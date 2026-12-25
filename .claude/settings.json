@@ -2,5 +2,13 @@
   "includeCoAuthoredBy": false,
   "permissions": {
     "deny": ["Read(**/.env)", "Read(**/.env.local)", "Read(**/.env.*.local)"]
+  },
+  "extraKnownMarketplaces": {
+    "forge": {
+      "source": { "source": "github", "repo": "selfmadexyz/forge" }
+    }
+  },
+  "enabledPlugins": {
+    "forge@forge": true
   }
 }

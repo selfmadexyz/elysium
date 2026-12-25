@@ -1,4 +1,3 @@
-import type { PostResponse } from '@elysium/contracts/posts';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,7 +9,7 @@ import {
   AlertDialogTitle,
 } from '@frontend/components/ui/alert-dialog';
 import { Spinner } from '@frontend/components/ui/spinner';
-import { useDeletePost } from '@frontend/hooks/use-delete-post';
+import { type PostResponse, useDeletePost } from '@frontend/hooks/posts';
 
 type DeletePostAlertProps = {
   open: boolean;
@@ -22,10 +21,13 @@ type DeletePostAlertProps = {
 export function DeletePostAlert({ open, onOpenChange, post, onDeleted }: DeletePostAlertProps) {
   const deletePost = useDeletePost();
 
-  const handleDelete = async () => {
-    await deletePost.mutateAsync(post.id);
-    onDeleted?.();
-    onOpenChange(false);
+  const handleDelete = () => {
+    deletePost.mutate(post.id, {
+      onSuccess: () => {
+        onDeleted?.();
+        onOpenChange(false);
+      },
+    });
   };
 
   return (
@@ -35,7 +37,7 @@ export function DeletePostAlert({ open, onOpenChange, post, onDeleted }: DeleteP
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
             This action cannot be undone. This will permanently delete the post
-            <strong className="text-foreground mt-2 block">&quot;{post.title}&quot;</strong>
+            <strong className="mt-2 block text-foreground">&quot;{post.title}&quot;</strong>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

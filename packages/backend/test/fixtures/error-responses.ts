@@ -1,29 +1,28 @@
 import { createApp } from '@backend/app';
 import { db } from '@backend/lib/db';
-import { InternalServerError, NotFoundError, ServerError } from '@backend/lib/errors';
-import { t } from 'elysia';
+import { z } from 'zod';
 
 const cause = new Error('private database cause');
 const app = createApp()
   .get('/test/unexpected', async () => {
     throw new Error('private unexpected detail', { cause });
   })
-  .get('/test/internal', () => {
-    throw new InternalServerError('private internal detail', cause);
+  .get('/test/thrown-status', ({ status }) => {
+    throw status(409, { error: 'Conflict', message: 'Title already taken' });
   })
-  .get('/test/unavailable', () => {
-    throw new ServerError(503, 'private unavailable detail', cause);
+  .get('/test/thrown-server-status', ({ status }) => {
+    throw status(500, { error: 'Service Unavailable', message: 'private upstream outage' });
   })
-  .get('/test/not-found', () => {
-    throw new NotFoundError('Post with id 1 not found');
+  .get('/test/coded-error', () => {
+    throw Object.assign(new Error('private coded detail'), { code: 404, status: 404 });
   })
-  .post('/test/body', ({ body }) => body, { body: t.Object({ title: t.String() }) });
+  .post('/test/body', ({ body }) => body, { body: z.object({ title: z.string('Title must be text') }) });
 
 const requests = {
   unexpected: new Request('http://localhost/test/unexpected'),
-  internal: new Request('http://localhost/test/internal'),
-  unavailable: new Request('http://localhost/test/unavailable'),
-  notFound: new Request('http://localhost/test/not-found'),
+  thrownStatus: new Request('http://localhost/test/thrown-status'),
+  thrownServerStatus: new Request('http://localhost/test/thrown-server-status'),
+  codedError: new Request('http://localhost/test/coded-error'),
   missingRoute: new Request('http://localhost/test/missing'),
   validation: new Request('http://localhost/test/body', {
     method: 'POST',
@@ -53,6 +52,7 @@ const specification =
         openapi?: string;
         info?: { title?: string };
         paths?: Record<string, unknown>;
+        components?: { schemas?: Record<string, { properties?: { body?: { maxLength?: number } } }> };
       })
     : undefined;
 console.log(
@@ -64,6 +64,7 @@ console.log(
       openapi: specification?.openapi,
       title: specification?.info?.title,
       paths: Object.keys(specification?.paths ?? {}),
+      createPostBodyMaxLength: specification?.components?.schemas?.['post.create']?.properties?.body?.maxLength,
     },
   }),
 );

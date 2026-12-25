@@ -114,7 +114,11 @@ test('the protected route forwards renewed session cookies to the browser', asyn
   }
 });
 
-test('all posts remain reachable and deleting a final page returns to the previous page', async ({ page }) => {
+test('posts stay reachable across pages and every create, edit or delete refreshes the list and reports its outcome, so a failed save never passes silently', async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error));
   const db = await database();
   let userId: string | undefined;
   try {
@@ -145,6 +149,7 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
     await page.getByRole('button', { name: 'Delete post', exact: true }).click();
     await page.getByRole('button', { name: 'Delete Post', exact: true }).click();
+    await expect(page.getByText('Post deleted successfully!')).toBeVisible();
     await expect(page.getByText('Page 1', { exact: true })).toBeVisible();
     await expect(page.getByRole('row')).toHaveCount(21);
     await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
@@ -152,8 +157,27 @@ test('all posts remain reachable and deleting a final page returns to the previo
     await page.getByLabel('Title', { exact: true }).fill('Newest post');
     await page.getByLabel('Body', { exact: true }).fill('Created through the real browser form');
     await page.getByRole('dialog').getByRole('button', { name: 'Create Post', exact: true }).click();
+    await expect(page.getByText('Post created successfully!')).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Newest post', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next page' })).toBeEnabled();
+    await page
+      .getByRole('row', { name: /Newest post/ })
+      .getByRole('button', { name: 'Edit post' })
+      .click();
+    await page.getByLabel('Title', { exact: true }).fill('Edited post');
+    await page.getByRole('button', { name: 'Update Post', exact: true }).click();
+    await expect(page.getByText('Post updated successfully!')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Edited post', exact: true })).toBeVisible();
+    await db.query('DELETE FROM posts WHERE title = $1 AND author_id = $2', ['Edited post', userId]);
+    await page
+      .getByRole('row', { name: /Edited post/ })
+      .getByRole('button', { name: 'Edit post' })
+      .click();
+    await page.getByLabel('Title', { exact: true }).fill('Vanished post');
+    await page.getByRole('button', { name: 'Update Post', exact: true }).click();
+    await expect(page.getByText('Post not found')).toBeVisible();
+    expect(pageErrors).toEqual([]);
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(await page.evaluate(async () => (await fetch('/api/posts')).status)).toBe(401);
@@ -165,7 +189,7 @@ test('all posts remain reachable and deleting a final page returns to the previo
   }
 });
 
-test('the account page updates the profile, changes the password and requests deletion', async ({ page }) => {
+test('the account page updates the profile, changes the password and requests deletion', async ({ page, request }) => {
   const db = await database();
   let userId: string | undefined;
   try {
@@ -187,14 +211,11 @@ test('the account page updates the profile, changes the password and requests de
     await expect(page.getByText('Password changed.')).toBeVisible();
     const result = await db.query('SELECT email FROM "user" WHERE id = $1', [userId]);
     const email = result.rows[0].email as string;
-    expect(
-      (
-        await page.request.post('/api/auth/sign-in/email', {
-          data: { email, password: newPassword },
-          headers: { Origin: new URL(page.url()).origin },
-        })
-      ).ok(),
-    ).toBe(true);
+    const login = await request.post('/api/auth/sign-in/email', {
+      data: { email, password: newPassword },
+      headers: { 'X-Forwarded-For': clientIp() },
+    });
+    await expect(login).toBeOK();
 
     await page.setViewportSize({ width: 320, height: 844 });
     await page.screenshot({ path: test.info().outputPath('account-mobile.png'), fullPage: true });

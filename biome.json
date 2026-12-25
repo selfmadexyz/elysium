@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "formatter": {
     "indentStyle": "space",
     "lineWidth": 120
@@ -17,7 +17,10 @@
       "!**/playwright-report",
       "!**/test-results",
       "!**/drizzle/meta",
-      "!.omc"
+      "!.omc",
+      "!**/*.md",
+      "!**/*.yml",
+      "!**/*.yaml"
     ]
   },
   "javascript": {
@@ -25,41 +28,42 @@
       "quoteStyle": "single"
     }
   },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
-    }
-  },
-  "markdown": {
-    "formatter": {
-      "enabled": false
-    }
-  },
-  "yaml": {
-    "formatter": {
-      "enabled": false
-    }
-  },
-  "tailwind": {
-    "attributes": ["className"],
-    "mergeFunctions": ["cn"]
-  },
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended",
       "nursery": {
         "useTailwindSortedClasses": {
           "level": "error",
           "fix": "safe"
         }
       },
+      "preset": "recommended",
       "a11y": {
         "noSvgWithoutTitle": "off"
       },
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noArrayIndexKey": "error"
+      },
+      "style": {
+        "useConsistentTypeDefinitions": {
+          "level": "error",
+          "options": {
+            "style": "type"
+          }
+        }
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "warn",
+          "options": {
+            "maxAllowedComplexity": 15
+          }
+        }
       }
     }
   },
@@ -67,5 +71,63 @@
     "enabled": true,
     "clientKind": "git",
     "useIgnoreFile": true
-  }
+  },
+  "tailwind": {
+    "mergeFunctions": ["cn"],
+    "stylesheet": "./packages/web/src/styles.css"
+  },
+  "overrides": [
+    {
+      "includes": ["packages/contracts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!zod", "!zod/**", "!./**"],
+                    "message": "Contracts are browser-safe and depend only on zod."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/web/**", "!packages/web/src/routes/api.$.ts", "!packages/web/src/lib/auth-server.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@backend/app": {
+                    "message": "The web imports only the App type from the backend; runtime backend code must not reach the browser bundle.",
+                    "allowImportNames": ["App"]
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@backend/**",
+                      "!@backend/app",
+                      "@elysium/backend",
+                      "@elysium/backend/**",
+                      "**/backend/**"
+                    ],
+                    "message": "The web imports only the App type from @backend/app."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

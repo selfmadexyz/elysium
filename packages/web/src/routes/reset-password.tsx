@@ -10,8 +10,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 const metadata = seo({
-  title: 'Choose a new password — Elysium',
-  description: 'Choose a new Elysium password.',
+  title: 'Choose a new password — Rune',
+  description: 'Choose a new Rune password.',
   path: '/reset-password',
 });
 

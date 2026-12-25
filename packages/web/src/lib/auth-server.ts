@@ -6,9 +6,8 @@ export const getSession = createServerFn({ method: 'GET' }).handler(async () => 
   const { auth } = await import('@backend/modules/auth/auth');
 
   const { response, headers: sessionHeaders } = await auth.api.getSession({ headers, returnHeaders: true });
-  const cookies = sessionHeaders.getSetCookie();
-  if (cookies.length > 0) {
-    appendResponseHeader('set-cookie', cookies);
+  for (const cookie of sessionHeaders.getSetCookie()) {
+    appendResponseHeader('set-cookie', cookie);
   }
 
   return response;
