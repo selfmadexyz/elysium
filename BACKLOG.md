@@ -11,6 +11,8 @@ One entry per ticket: `- **<title>** — <context: why, where, evidence>. Next: 
 
 ## Later
 
+- **Verify the E2E runner on Ubuntu 26.04** — Playwright 1.60 failed to install Chromium on that image. Next: test installation and the whole E2E suite with the upgraded Playwright before returning to ubuntu-latest.
+
 - **Give each e2e sign-in its own client IP** — `e2e/auth-posts.spec.ts` draws `X-Forwarded-For` from 250 addresses (`clientIp()`), so two flows can share Better Auth's 3-sign-ins-per-10-s bucket and fail with a 429, the same flake the backend tests had (#59). Next: generate addresses the way `packages/backend/test/client-ip.ts` does.
 - **Turn on GitHub reviewers and required checks** — instruction files alone do not activate Copilot code review, Claude Code Review or branch protection on `main` (see `docs/deployment.md#github-setup`). Next: configure the reviewer integrations and a ruleset requiring the CI jobs.
 - **Define hosting and rollback** — there is no staging or production target, so deploy hooks and release promotion have nothing to point at. Next: choose the hosting platform and write its migration order and rollback steps.

@@ -94,7 +94,7 @@ jobs:
           VITE_SITE_URL: http://127.0.0.1:3100
 
   test-e2e:
-    # Playwright 1.60 cannot install Chromium on ubuntu-latest (26.04).
+    # Keep the verified 24.04 image until Chromium installation is tested on 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
